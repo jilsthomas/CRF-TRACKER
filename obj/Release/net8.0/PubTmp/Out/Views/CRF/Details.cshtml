@@ -1,0 +1,2835 @@
+﻿@model CRFTracker.Models.CRFViewModel
+@{
+    var status = Model.CRF?.Status?.Name ?? "";
+
+    // FIXED PROGRESS CALCULATION - Now accurately reflects current stage
+    var progress = 0;
+    if (status == "Draft") progress = 0;
+    else if (status == "Pending" || status == "Returned") progress = 15;
+    else if (status == "Rejected") progress = 10;
+    else if (status == "Recommended") progress = 30;
+    else if (status == "Approved") progress = 45;
+    else if (status == "Development Started") progress = 55;
+    else if (status == "Development Completed") progress = 65;
+    else if (status == "Bugs Found") progress = 60;
+    else if (status == "Bugs Fixed") progress = 68;
+    else if (status == "UAT Pending") progress = 75;
+    else if (status == "UAT Completed") progress = 82;
+    else if (status == "Ready to Release") progress = 85;
+    else if (status == "Live and Closed") progress = 100;
+
+    // Cast ViewBag properties to List<string>
+    var developers = ViewBag.Developers as List<string> ?? new List<string>();
+    var testers = ViewBag.Testers as List<string> ?? new List<string>();
+
+    // FIXED: Determine which phase is ACTIVE (not just in phase)
+    bool IsPhaseActive(string phase) => phase switch
+    {
+        "draft" => status == "Draft",
+        "dept" => status == "Pending" || status == "Recommended" || status == "Rejected" || status == "Returned",
+        "cto" => status == "Approved",
+        "dev" => status == "Development Started" || status == "Development Completed" || status == "Bugs Found" || status == "Bugs Fixed",
+        "test" => status == "UAT Pending" || status == "UAT Completed" || status == "Ready to Release",
+        "live" => status == "Live and Closed",
+        _ => false
+    };
+
+    // Helper to determine if a step has return status
+    bool HasReturnStatus(string step)
+    {
+        if (step == "dept" && Model.CRF?.DeptHeadAction == "Returned") return true;
+        if (step == "cto" && Model.CRF?.CtoAction == "Returned") return true;
+        return false;
+    }
+
+    // Helper to get return date
+    string GetReturnDate(string step)
+    {
+        if (step == "dept" && Model.CRF?.DeptHeadActionAt.HasValue == true)
+            return Model.CRF.DeptHeadActionAt?.ToString("MMM dd, yyyy") ?? "";
+        if (step == "cto" && Model.CRF?.CtoActionAt.HasValue == true)
+            return Model.CRF.CtoActionAt?.ToString("MMM dd, yyyy") ?? "";
+        return "";
+    }
+
+    // Helper to get return person - FIXED TO SHOW NAME AND EMPLOYEE CODE
+    string GetReturnPerson(string step)
+    {
+        if (step == "dept")
+        {
+            // First try to get the name from ViewBag (contains name + emp code)
+            if (ViewBag.DeptHeadActionByName != null)
+            {
+                return ViewBag.DeptHeadActionByName.ToString();
+            }
+            // Fallback
+            if (!string.IsNullOrEmpty(Model.CRF?.DeptHeadActionBy))
+            {
+                return Model.CRF.DeptHeadActionBy;
+            }
+            return Model.DeptHeadName ?? "Department Head";
+        }
+        if (step == "cto")
+        {
+            // First try to get the name from ViewBag (contains name + emp code)
+            if (ViewBag.CtoActionByName != null)
+            {
+                return ViewBag.CtoActionByName.ToString();
+            }
+            // Fallback
+            if (!string.IsNullOrEmpty(Model.CRF?.CtoActionBy))
+            {
+                return Model.CRF.CtoActionBy;
+            }
+            return ViewBag.CtoName ?? "CTO";
+        }
+        return "";
+    }
+
+    // Helper to get dept head action by name (for full details page)
+    string GetDeptHeadActionByName()
+    {
+        // First try to get the name from ViewBag (contains name + emp code)
+        if (ViewBag.DeptHeadActionByName != null)
+        {
+            return ViewBag.DeptHeadActionByName.ToString();
+        }
+        // Fallback
+        if (!string.IsNullOrEmpty(Model.CRF?.DeptHeadActionBy))
+        {
+            return Model.CRF.DeptHeadActionBy;
+        }
+        return Model.DeptHeadName ?? "Department Head";
+    }
+
+    // Helper to get CTO action by name (for full details page)
+    string GetCtoActionByName()
+    {
+        // First try to get the name from ViewBag (contains name + emp code)
+        if (ViewBag.CtoActionByName != null)
+        {
+            return ViewBag.CtoActionByName.ToString();
+        }
+        // Fallback
+        if (!string.IsNullOrEmpty(Model.CRF?.CtoActionBy))
+        {
+            return Model.CRF.CtoActionBy;
+        }
+        return ViewBag.CtoName ?? "CTO";
+    }
+
+    // NEW: Helper to check if bug found return (from Testing back to Development)
+    bool HasBugFoundReturn()
+    {
+        return status == "Bugs Found";
+    }
+
+    // NEW: Get created by with employee code
+    string GetCreatedByWithCode()
+    {
+        if (!string.IsNullOrEmpty(Model.CreatedByEmpCode) && Model.CreatedByName.Contains("("))
+            return Model.CreatedByName;
+
+        if (!string.IsNullOrEmpty(Model.CreatedByEmpCode))
+            return $"{Model.CreatedByName} ({Model.CreatedByEmpCode})";
+
+        return Model.CreatedByName ?? "N/A";
+    }
+}
+@functions {
+    bool IsImage(string fileType)
+    {
+        return !string.IsNullOrEmpty(fileType) && fileType.StartsWith("image/");
+    }
+}
+<!-- ===== SHARED ROOT VARIABLES ===== -->
+<style>
+    :root {
+        --radius: var(--radius-md, 8px);
+        --blur: 10px;
+    }
+
+    /* ===== SUB-STEP STYLES ===== */
+    .sub-step-container {
+        margin-left: 3.5rem;
+        border-left: 2px dashed var(--border-primary);
+        padding-left: 1rem;
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.5s ease, padding 0.3s ease;
+    }
+
+        .sub-step-container.open {
+            max-height: 600px;
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem;
+        }
+
+    .sub-step {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.8rem;
+        padding: 0.5rem 0;
+        position: relative;
+    }
+
+    .sub-step-indicator {
+        width: 36px;
+        height: 36px;
+        background: var(--bg-tertiary);
+        border: 2px solid var(--border-primary);
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 0.9rem;
+        color: var(--text-tertiary);
+        flex-shrink: 0;
+        margin-top: 0.25rem;
+    }
+
+    .sub-step.active .sub-step-indicator {
+        background: var(--accent-primary);
+        border-color: var(--accent-primary);
+        color: white;
+        box-shadow: 0 0 12px rgba(37, 99, 235, 0.2);
+    }
+
+    .sub-step.completed .sub-step-indicator {
+        background: var(--success-primary);
+        border-color: var(--success-primary);
+        color: white;
+    }
+
+    .sub-step.rejected .sub-step-indicator {
+        background: var(--danger-primary);
+        border-color: var(--danger-primary);
+        color: white;
+    }
+
+    .sub-step.returned .sub-step-indicator {
+        background: var(--warning-primary);
+        border-color: var(--warning-primary);
+        color: #000;
+    }
+
+    .sub-step-content {
+        flex: 1;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .sub-step-info {
+        flex: 1;
+    }
+
+    .sub-step-title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 0.2rem;
+    }
+
+    .sub-step-meta {
+        font-size: 0.7rem;
+        color: var(--text-tertiary);
+    }
+
+    .sub-step-assignees {
+        min-width: 120px;
+        text-align: right;
+    }
+
+    .assignee-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+
+    .assignee-item {
+        font-size: 0.7rem;
+        color: var(--accent-primary);
+        background: rgba(37, 99, 235, 0.1);
+        padding: 0.2rem 0.5rem;
+        border-radius: 10px;
+        border: 1px solid rgba(37, 99, 235, 0.2);
+    }
+
+    .assignee-role {
+        font-size: 0.65rem;
+        color: var(--text-tertiary);
+        margin-bottom: 0.3rem;
+        text-align: right;
+        font-weight: 600;
+    }
+
+    .enhanced-step-toggle {
+        cursor: pointer;
+        user-select: none;
+    }
+
+        .enhanced-step-toggle::after {
+            content: "▼";
+            font-size: 0.7rem;
+            margin-left: 0.5rem;
+            transition: transform 0.3s ease;
+            display: inline-block;
+        }
+
+        .enhanced-step-toggle.open::after {
+            transform: rotate(180deg);
+        }
+
+    /* ===== RETURN STATUS STYLES ===== */
+    .return-status-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: 12px;
+        background: var(--warning-light);
+        color: var(--warning-primary);
+        font-size: 0.7rem;
+        font-weight: 600;
+        margin-top: 0.3rem;
+        border: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    /* ===== EXCEL REPORT BUTTON STYLES ===== */
+    .excel-report-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 10px 20px;
+        border-radius: var(--radius-md);
+        font-weight: 600;
+        font-size: 14px;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background: linear-gradient(135deg, #217346, #21a366);
+        color: #fff;
+        box-shadow: var(--shadow-sm);
+    }
+
+        .excel-report-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            background: linear-gradient(135deg, #21a366, #217346);
+            color: #fff;
+            text-decoration: none;
+        }
+
+    .report-button-container {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 1.5rem;
+    }
+
+    /* Loading animation for report generation */
+    .report-loading {
+        display: none;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 10px 20px;
+        border-radius: var(--radius-md);
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-primary);
+        color: var(--text-primary);
+    }
+
+    .loading-spinner {
+        width: 16px;
+        height: 16px;
+        border: 2px solid var(--border-primary);
+        border-top: 2px solid var(--accent-primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @@keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* ===== COMPACT DELAY STATUS STYLES ===== */
+    .compact-delay-container {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+    }
+
+    .delay-status-badge {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        border-radius: var(--radius-sm);
+        text-decoration: none;
+        transition: all 0.3s ease;
+        border: 1px solid;
+        background: var(--bg-secondary);
+    }
+
+        .delay-status-badge:hover {
+            transform: translateX(3px);
+            text-decoration: none;
+            background: var(--bg-hover);
+        }
+
+    .delay-dev {
+        border-color: var(--danger-primary);
+        background: var(--danger-light);
+    }
+
+    .delay-overall {
+        border-color: var(--warning-primary);
+        background: var(--warning-light);
+    }
+
+    .delay-ontime {
+        border-color: var(--success-primary);
+        background: var(--success-light);
+    }
+
+    .delay-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+
+    .delay-dev .delay-icon {
+        background: var(--danger-primary);
+        color: white;
+    }
+
+    .delay-overall .delay-icon {
+        background: var(--warning-primary);
+        color: #000;
+    }
+
+    .delay-ontime .delay-icon {
+        background: var(--success-primary);
+        color: white;
+    }
+
+    .delay-content {
+        flex: 1;
+    }
+
+    .delay-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 0.2rem;
+    }
+
+    .delay-duration {
+        font-size: 0.75rem;
+        color: var(--text-tertiary);
+    }
+
+    .delay-dev .delay-duration {
+        color: var(--danger-primary);
+    }
+
+    .delay-overall .delay-duration {
+        color: var(--warning-primary);
+    }
+
+    .delay-ontime .delay-duration {
+        color: var(--success-primary);
+    }
+</style>
+
+@if (ViewBag.IsPane == true)
+{
+    <!-- ===== ENHANCED MINI PARTIAL STYLES (For Detail Pane) ===== -->
+    <style>
+        /* Enhanced Mini Stepper Styles (for pane) */
+        .pd-enhanced-mini-stepper {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            position: relative;
+            padding: 1.5rem 0;
+            min-height: 0;
+        }
+
+        .pd-mini-stepper-track {
+            position: absolute;
+            left: 28px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border-primary);
+            border-radius: 1px;
+            z-index: 1;
+        }
+
+        .pd-mini-stepper-fill {
+            position: absolute;
+            left: 28px;
+            top: 0;
+            width: 2px;
+            height: @(progress)%;
+            background: var(--accent-gradient);
+            border-radius: 1px;
+            z-index: 2;
+            transition: height 1s ease-in-out;
+        }
+
+        .pd-mini-step {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            z-index: 3;
+            padding: 0.5rem 0;
+            transition: all 0.3s ease;
+        }
+
+        .pd-mini-step-indicator {
+            width: 48px;
+            height: 48px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-primary);
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 1.1rem;
+            color: var(--text-tertiary);
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .pd-mini-step.active .pd-mini-step-indicator {
+            border-color: var(--accent-primary);
+            background: var(--accent-gradient);
+            color: white;
+            box-shadow: var(--shadow-sm);
+            transform: scale(1.1);
+        }
+
+        .pd-mini-step.completed .pd-mini-step-indicator {
+            border-color: var(--success-primary);
+            background: var(--success-primary);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .pd-mini-step.returned .pd-mini-step-indicator {
+            border-color: var(--warning-primary);
+            background: var(--warning-primary);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .pd-mini-step-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background: var(--success-primary);
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            display: grid;
+            place-items: center;
+            font-size: 0.5rem;
+            font-weight: 700;
+            border: 2px solid var(--bg-secondary);
+            box-shadow: var(--shadow-xs);
+        }
+
+        .pd-mini-step-content {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .pd-mini-step-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.25rem;
+        }
+
+        .pd-mini-step-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .pd-mini-step-status {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.2rem 0.5rem;
+            border-radius: 10px;
+            background: var(--bg-tertiary);
+            color: var(--text-tertiary);
+            white-space: nowrap;
+            margin-left: 0.5rem;
+        }
+
+        .pd-mini-step.active .pd-mini-step-status {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        .pd-mini-step.completed .pd-mini-step-status {
+            background: var(--success-primary);
+            color: white;
+        }
+
+        .pd-mini-step.returned .pd-mini-step-status {
+            background: var(--warning-primary);
+            color: white;
+        }
+
+        .pd-mini-step-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .pd-mini-step-role {
+            font-size: 0.75rem;
+            color: var(--text-tertiary);
+            font-weight: 500;
+        }
+
+        .pd-mini-step-person {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .pd-mini-step-date {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 0.2rem;
+        }
+
+        .pd-mini-step-status-detail {
+            font-size: 0.75rem;
+            color: var(--danger-primary);
+            margin-top: 0.2rem;
+            font-weight: 500;
+        }
+
+        .pd-mini-step-status-rejected {
+            color: var(--danger-primary) !important;
+        }
+
+        .pd-mini-step-status-returned {
+            color: var(--warning-primary) !important;
+        }
+
+        .pd-return-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            background: var(--warning-light);
+            color: var(--warning-primary);
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-top: 0.3rem;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .pd-glass {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            flex: 1;
+            overflow-y: auto;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* FIXED: Button container moved up */
+        .pd-action-bar {
+            display: flex;
+            justify-content: center;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-primary);
+            flex-shrink: 0;
+        }
+
+        .pd-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.7rem 1.5rem;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .pd-btn-primary {
+            background: var(--accent-gradient);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+
+            .pd-btn-primary:hover {
+                transform: translateY(-2px);
+                box-shadow: var(--shadow-md);
+            }
+
+        /* Progress percentage display */
+        .pd-progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+        .pd-progress-text {
+            font-size: 0.9rem;
+            color: var(--text-tertiary);
+        }
+
+        .pd-progress-percentage {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        /* Status badges for pane */
+        .status-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            border: 1px solid;
+        }
+
+        .status-none {
+            background: var(--bg-tertiary);
+            color: var(--text-tertiary);
+            border-color: var(--border-primary);
+        }
+
+        .status-draft {
+            background: var(--bg-tertiary);
+            color: var(--text-tertiary);
+            border-color: var(--border-primary);
+        }
+
+        .status-pending, .status-returned {
+            background: var(--warning-light);
+            color: var(--warning-primary);
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+
+        .status-recommended {
+            background: rgba(139, 92, 246, 0.1);
+            color: #8b5cf6;
+            border-color: rgba(139, 92, 246, 0.2);
+        }
+
+        .status-approved {
+            background: var(--info-light);
+            color: var(--info-primary);
+            border-color: rgba(14, 165, 233, 0.2);
+        }
+
+        .status-rejected {
+            background: var(--danger-light);
+            color: var(--danger-primary);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        .status-developmentstarted, .status-developmentcompleted, .status-bugsfound, .status-bugsfixed {
+            background: rgba(37, 99, 235, 0.1);
+            color: var(--accent-primary);
+            border-color: rgba(37, 99, 235, 0.2);
+        }
+
+        .status-uatpending, .status-uatcompleted, .status-readytorelease {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning-primary);
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+
+        .status-liveandclosed {
+            background: var(--success-light);
+            color: var(--success-primary);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        /* Enhanced Particle Animation for Mini Stepper */
+        .pd-particle-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .pd-particle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--success-primary);
+            opacity: 0;
+            animation: pdParticleBurst 1.5s ease-out forwards;
+        }
+
+            .pd-particle:nth-child(1) {
+                animation-delay: 0.1s;
+                background: var(--success-primary);
+            }
+
+            .pd-particle:nth-child(2) {
+                animation-delay: 0.2s;
+                background: var(--accent-primary);
+            }
+
+            .pd-particle:nth-child(3) {
+                animation-delay: 0.3s;
+                background: var(--warning-primary);
+            }
+
+            .pd-particle:nth-child(4) {
+                animation-delay: 0.4s;
+                background: var(--danger-primary);
+            }
+
+            .pd-particle:nth-child(5) {
+                animation-delay: 0.5s;
+                background: var(--success-primary);
+            }
+
+            .pd-particle:nth-child(6) {
+                animation-delay: 0.1s;
+                background: var(--accent-primary);
+            }
+
+            .pd-particle:nth-child(7) {
+                animation-delay: 0.2s;
+                background: var(--warning-primary);
+            }
+
+            .pd-particle:nth-child(8) {
+                animation-delay: 0.3s;
+                background: var(--danger-primary);
+            }
+
+        @@keyframes pdParticleBurst {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(0deg);
+                opacity: 1;
+            }
+
+            20% {
+                opacity: 1;
+            }
+
+            100% {
+                transform: translate( calc(-50% + var(--tx, 0px)), calc(-50% + var(--ty, 0px)) ) scale(1) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Success Pulse Animation */
+        .pd-success-pulse {
+            animation: pdSuccessPulse 2s ease-out;
+        }
+
+        @@keyframes pdSuccessPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            }
+        }
+
+        /* FIXED: Scrollable container for pane details - Better height management */
+        .pane-details-container {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh / var(--scale-factor) - 120px); /* Adjusted for better fit */
+            min-height: 400px;
+            max-height: 800px;
+        }
+
+        /* Custom scrollbar for pane details */
+        .pd-glass::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .pd-glass::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+        }
+
+        .pd-glass::-webkit-scrollbar-thumb {
+            background: var(--border-accent);
+            border-radius: 3px;
+        }
+
+            .pd-glass::-webkit-scrollbar-thumb:hover {
+                background: var(--text-tertiary);
+            }
+
+        /* Responsive adjustments for mini stepper */
+        @@media (max-width: 768px) {
+            .pd-mini-step-indicator {
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+            }
+
+            .pd-mini-step {
+                gap: 0.75rem;
+            }
+
+            .pd-mini-step-title {
+                font-size: 0.85rem;
+            }
+
+            .pd-mini-step-person {
+                font-size: 0.8rem;
+            }
+
+            .pane-details-container {
+                height: auto;
+                max-height: 70vh;
+            }
+        }
+    </style>
+
+    <!-- ===== ENHANCED MINI PARTIAL CONTENT (For Detail Pane) ===== -->
+    <div class="pane-details-container">
+        <div class="pd-glass">
+            <!-- Progress Header -->
+            <div class="pd-progress-header">
+                <div>
+                    <div class="pd-progress-text">Overall Progress</div>
+                    <div class="pd-progress-percentage">@progress%</div>
+                </div>
+                <div class="status-badge status-@(Model.CRF?.Status?.Name?.ToLower()?.Replace(" ", "") ?? "none")">
+                    @(Model.CRF?.Status?.Name ?? "N/A")
+                </div>
+            </div>
+
+            <!-- Enhanced Mini Vertical Stepper -->
+            <div class="pd-enhanced-mini-stepper">
+                <div class="pd-mini-stepper-track"></div>
+                <div class="pd-mini-stepper-fill"></div>
+
+                <!-- STEP 1: Draft -->
+                <div class="pd-mini-step @(IsPhaseActive("draft")?"active":progress>0?"completed":"")">
+                    <div class="pd-mini-step-indicator">
+                        <i class="fas fa-edit"></i>
+                        @if (progress > 0)
+                        {
+                            <div class="pd-mini-step-badge"><i class="fas fa-check"></i></div>
+                        }
+                    </div>
+                    <div class="pd-mini-step-content">
+                        <div class="pd-mini-step-header">
+                            <div class="pd-mini-step-title">Draft</div>
+                            <div class="pd-mini-step-status">
+                                @if (IsPhaseActive("draft"))
+                                {
+                                    <text>Current</text>
+                                }
+                                else if (progress > 0)
+                                {
+                                    <text>Completed</text>
+                                }
+                                else
+                                {
+                                    <text>Pending</text>
+                                }
+                            </div>
+                        </div>
+                        <div class="pd-mini-step-meta">
+                            <div class="pd-mini-step-role">CREATOR</div>
+                            <div class="pd-mini-step-person">
+                                <i class="fas fa-user-circle"></i>
+                                @GetCreatedByWithCode()
+                            </div>
+                            <div class="pd-mini-step-date">@(Model.CRF?.CreatedAt.ToString("MMM dd, yyyy") ?? "")</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2: Department Review -->
+                <div class="pd-mini-step @(IsPhaseActive("dept")?"active":progress>30?"completed":"") @(HasReturnStatus("dept")?"returned":"")">
+                    <div class="pd-mini-step-indicator">
+                        <i class="fas fa-user-tie"></i>
+                        @if (progress > 30 && !HasReturnStatus("dept"))
+                        {
+                            <div class="pd-mini-step-badge"><i class="fas fa-check"></i></div>
+                        }
+                        @if (HasReturnStatus("dept"))
+                        {
+                            <div class="pd-mini-step-badge" style="background: var(--warning-primary);"><i class="fas fa-undo"></i></div>
+                        }
+                    </div>
+                    <div class="pd-mini-step-content">
+                        <div class="pd-mini-step-header">
+                            <div class="pd-mini-step-title">Department Review</div>
+                            <div class="pd-mini-step-status">
+                                @if (IsPhaseActive("dept"))
+                                {
+                                    <text>Current</text>
+                                }
+                                else if (progress > 30)
+                                {
+                                    <text>Completed</text>
+                                }
+                                else
+                                {
+                                    <text>Pending</text>
+                                }
+                            </div>
+                        </div>
+                        <div class="pd-mini-step-meta">
+                            <div class="pd-mini-step-role">DEPT. HEAD</div>
+                            <div class="pd-mini-step-person">
+                                <i class="fas fa-user-tie"></i>
+                                @(Model.DeptHeadName ?? "Not Assigned")
+                            </div>
+                            @if (Model.CRF?.DeptHeadActionAt.HasValue == true)
+                            {
+                                <div class="pd-mini-step-date">@(Model.CRF.DeptHeadActionAt?.ToString("MMM dd, yyyy") ?? "")</div>
+                            }
+                            @if (Model.CRF?.DeptHeadAction == "Rejected")
+                            {
+                                <div class="pd-mini-step-status-detail pd-mini-step-status-rejected">
+                                    <i class="fas fa-times-circle"></i>
+                                    Rejected by @GetReturnPerson("dept")
+                                </div>
+                            }
+                            else if (Model.CRF?.DeptHeadAction == "Returned")
+                            {
+                                <div class="pd-return-status">
+                                    <i class="fas fa-undo"></i>
+                                    Returned by @GetReturnPerson("dept") on @GetReturnDate("dept")
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 3: Recommended -->
+                <div class="pd-mini-step @(status=="Recommended"?"active":progress>30?"completed":"")">
+                    <div class="pd-mini-step-indicator">
+                        <i class="fas fa-thumbs-up"></i>
+                        @if (progress > 30)
+                        {
+                            <div class="pd-mini-step-badge"><i class="fas fa-check"></i></div>
+                        }
+                    </div>
+                    <div class="pd-mini-step-content">
+                        <div class="pd-mini-step-header">
+                            <div class="pd-mini-step-title">Recommended</div>
+                            <div class="pd-mini-step-status">
+                                @if (status == "Recommended")
+                                {
+                                    <text>Current</text>
+                                }
+                                else if (progress > 30)
+                                {
+                                    <text>Completed</text>
+                                }
+                                else
+                                {
+                                    <text>Pending</text>
+                                }
+                            </div>
+                        </div>
+                        <div class="pd-mini-step-meta">
+                            <div class="pd-mini-step-role">DEPT. HEAD</div>
+                            <div class="pd-mini-step-person">
+                                <i class="fas fa-user-tie"></i>
+                                @(Model.DeptHeadName ?? "Not Assigned")
+                            </div>
+                            @if (Model.CRF?.DeptHeadActionAt.HasValue == true)
+                            {
+                                <div class="pd-mini-step-date">@(Model.CRF.DeptHeadActionAt?.ToString("MMM dd, yyyy") ?? "")</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 4: Approved -->
+                <div class="pd-mini-step @(IsPhaseActive("cto")||HasReturnStatus("cto")?"active":progress>45?"completed":"") @(HasReturnStatus("cto")?"returned":"")">
+                    <div class="pd-mini-step-indicator">
+                        <i class="fas fa-check-double"></i>
+                        @if (progress > 45 && !HasReturnStatus("cto"))
+                        {
+                            <div class="pd-mini-step-badge"><i class="fas fa-check"></i></div>
+                        }
+                        @if (HasReturnStatus("cto"))
+                        {
+                            <div class="pd-mini-step-badge" style="background: var(--warning-primary);"><i class="fas fa-undo"></i></div>
+                        }
+                    </div>
+                    <div class="pd-mini-step-content">
+                        <div class="pd-mini-step-header">
+                            <div class="pd-mini-step-title">Approved</div>
+                            <div class="pd-mini-step-status">
+                                @if (IsPhaseActive("cto") || HasReturnStatus("cto"))
+                                {
+                                    <text>Current</text>
+                                }
+                                else if (progress > 45)
+                                {
+                                    <text>Completed</text>
+                                }
+                                else
+                                {
+                                    <text>Pending</text>
+                                }
+                            </div>
+                        </div>
+                        <div class="pd-mini-step-meta">
+                            <div class="pd-mini-step-role">CTO</div>
+                            <div class="pd-mini-step-person">
+                                <i class="fas fa-user-cog"></i>
+                                @GetCtoActionByName()
+                            </div>
+                            @if (Model.CRF?.CtoActionAt.HasValue == true)
+                            {
+                                <div class="pd-mini-step-date">@(Model.CRF.CtoActionAt?.ToString("MMM dd, yyyy") ?? "")</div>
+                            }
+                            @if (Model.CRF?.CtoAction == "Rejected")
+                            {
+                                <div class="pd-mini-step-status-detail pd-mini-step-status-rejected">
+                                    <i class="fas fa-times-circle"></i>
+                                    Rejected by @GetCtoActionByName()
+                                </div>
+                            }
+                            else if (Model.CRF?.CtoAction == "Returned")
+                            {
+                                <div class="pd-return-status">
+                                    <i class="fas fa-undo"></i>
+                                    Returned by @GetCtoActionByName() on @GetReturnDate("cto")
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 5: Development -->
+                <div class="pd-mini-step @(IsPhaseActive("dev")?"active":progress>70?"completed":"")">
+                    <div class="pd-mini-step-indicator">
+                        <i class="fas fa-code"></i>
+                        @if (progress > 70)
+                        {
+                            <div class="pd-mini-step-badge"><i class="fas fa-check"></i></div>
+                        }
+                    </div>
+                    <div class="pd-mini-step-content">
+                        <div class="pd-mini-step-header">
+                            <div class="pd-mini-step-title">Development</div>
+                            <div class="pd-mini-step-status">
+                                @if (IsPhaseActive("dev"))
+                                {
+                                    <text>Current</text>
+                                }
+                                else if (progress > 70)
+                                {
+                                    <text>Completed</text>
+                                }
+                                else
+                                {
+                                    <text>Pending</text>
+                                }
+                            </div>
+                        </div>
+                        <div class="pd-mini-step-meta">
+                            <div class="pd-mini-step-role">DEV TEAM</div>
+                            <div class="pd-mini-step-person">
+                                <i class="fas fa-users"></i>
+                                @(Model.TeamLeadName ?? "Not Assigned")
+                            </div>
+                            @if (developers.Any())
+                            {
+                                <div class="assignee-list" style="margin-top: 0.3rem;">
+                                    @foreach (var developer in developers)
+                                    {
+                                        <div class="assignee-item">@developer</div>
+                                    }
+                                </div>
+                            }
+                            @if (Model.CRF?.DevelopmentStartDate.HasValue == true)
+                            {
+                                <div class="pd-mini-step-date">Started: @(Model.CRF.DevelopmentStartDate?.ToString("MMM dd, yyyy") ?? "")</div>
+                            }
+                            @if (Model.CRF?.DevelopmentCompletedDate.HasValue == true)
+                            {
+                                <div class="pd-mini-step-date">Completed: @(Model.CRF.DevelopmentCompletedDate?.ToString("MMM dd, yyyy") ?? "")</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 6: Testing -->
+                <div class="pd-mini-step @(IsPhaseActive("test")?"active":progress>85?"completed":"")">
+                    <div class="pd-mini-step-indicator">
+                        <i class="fas fa-vial"></i>
+                        @if (progress > 85)
+                        {
+                            <div class="pd-mini-step-badge"><i class="fas fa-check"></i></div>
+                        }
+                    </div>
+                    <div class="pd-mini-step-content">
+                        <div class="pd-mini-step-header">
+                            <div class="pd-mini-step-title">Testing</div>
+                            <div class="pd-mini-step-status">
+                                @if (IsPhaseActive("test"))
+                                {
+                                    <text>Current</text>
+                                }
+                                else if (progress > 85)
+                                {
+                                    <text>Completed</text>
+                                }
+                                else
+                                {
+                                    <text>Pending</text>
+                                }
+                            </div>
+                        </div>
+                        <div class="pd-mini-step-meta">
+                            <div class="pd-mini-step-role">TEST TEAM</div>
+                            <div class="pd-mini-step-person">
+                                <i class="fas fa-vial"></i>
+                                Testing Team
+                            </div>
+                            @if (testers.Any())
+                            {
+                                <div class="assignee-list" style="margin-top: 0.3rem;">
+                                    @foreach (var tester in testers)
+                                    {
+                                        <div class="assignee-item">@tester</div>
+                                    }
+                                </div>
+                            }
+                            @if (Model.CRF?.UatCompletedDate.HasValue == true)
+                            {
+                                <div class="pd-mini-step-date">@(Model.CRF.UatCompletedDate?.ToString("MMM dd, yyyy") ?? "")</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 7: Live -->
+                <div class="pd-mini-step @(IsPhaseActive("live")?"active":progress==100?"completed":"")">
+                    <div class="pd-mini-step-indicator @(IsPhaseActive("live")?"pd-success-pulse":"")">
+                        <i class="fas fa-rocket"></i>
+                        @if (progress == 100)
+                        {
+                            <div class="pd-mini-step-badge"><i class="fas fa-check"></i></div>
+                        }
+                        @if (IsPhaseActive("live"))
+                        {
+                            <div class="pd-particle-container">
+                                <div class="pd-particle" style="--tx: 30px; --ty: -30px;"></div>
+                                <div class="pd-particle" style="--tx: -30px; --ty: -30px;"></div>
+                                <div class="pd-particle" style="--tx: 30px; --ty: 30px;"></div>
+                                <div class="pd-particle" style="--tx: -30px; --ty: 30px;"></div>
+                                <div class="pd-particle" style="--tx: 40px; --ty: 0px;"></div>
+                                <div class="pd-particle" style="--tx: -40px; --ty: 0px;"></div>
+                                <div class="pd-particle" style="--tx: 0px; --ty: 40px;"></div>
+                                <div class="pd-particle" style="--tx: 0px; --ty: -40px;"></div>
+                            </div>
+                        }
+                    </div>
+                    <div class="pd-mini-step-content">
+                        <div class="pd-mini-step-header">
+                            <div class="pd-mini-step-title">Live</div>
+                            <div class="pd-mini-step-status">
+                                @if (IsPhaseActive("live"))
+                                {
+                                    <text>Completed</text>
+                                }
+                                else if (progress == 100)
+                                {
+                                    <text>Completed</text>
+                                }
+                                else
+                                {
+                                    <text>Pending</text>
+                                }
+                            </div>
+                        </div>
+                        <div class="pd-mini-step-meta">
+                            <div class="pd-mini-step-role">RELEASE</div>
+                            <div class="pd-mini-step-person">
+                                <i class="fas fa-rocket"></i>
+                                Release Manager
+                            </div>
+                            @if (Model.CRF?.LiveAndClosedDate.HasValue == true)
+                            {
+                                <div class="pd-mini-step-date">@(Model.CRF.LiveAndClosedDate?.ToString("MMM dd, yyyy") ?? "")</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FIXED: Button moved up with better spacing -->
+        <div class="pd-action-bar">
+            <a asp-action="Details" asp-controller="CRF" asp-route-id="@Model.CRF?.CRFId" class="pd-btn pd-btn-primary">
+                <i class="fas fa-eye"></i> View Full Details
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- ===== ENHANCED FULL DETAILS STYLES ===== -->
+    <style>
+        /* ===== ENHANCED HORIZONTAL STEPPER FOR MAIN DETAILS ===== */
+        .enhanced-stepper {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .stepper-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .progress-text {
+            font-size: 0.9rem;
+            color: var(--text-tertiary);
+        }
+
+        .progress-percentage {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        .enhanced-horizontal-stepper {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            padding: 1rem 0 2rem 0;
+        }
+
+            .enhanced-horizontal-stepper::before {
+                content: "";
+                position: absolute;
+                top: 3.5rem;
+                left: 5%;
+                right: 5%;
+                height: 6px;
+                background: var(--bg-tertiary);
+                border-radius: 3px;
+                z-index: 1;
+            }
+
+        /* Fixed progress line calculation */
+        .enhanced-stepper-fill {
+            position: absolute;
+            top: 3.5rem;
+            left: 5%;
+            width: calc((@(progress) / 100) * 90%);
+            height: 6px;
+            background: var(--accent-gradient);
+            border-radius: 3px;
+            z-index: 2;
+            transition: width 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+
+        .enhanced-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 3;
+            flex: 1;
+            max-width: 12%;
+        }
+
+        .enhanced-step-icon {
+            width: 70px;
+            height: 70px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-primary);
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 1.5rem;
+            color: var(--text-tertiary);
+            transition: all 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        .enhanced-step.active .enhanced-step-icon {
+            border-color: var(--accent-primary);
+            background: var(--accent-gradient);
+            color: white;
+            box-shadow: var(--shadow-sm);
+            transform: scale(1.1);
+        }
+
+        .enhanced-step.completed .enhanced-step-icon {
+            border-color: var(--success-primary);
+            background: var(--success-primary);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .enhanced-step.returned .enhanced-step-icon {
+            border-color: var(--warning-primary);
+            background: var(--warning-primary);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .step-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--success-primary);
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: grid;
+            place-items: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+            border: 2px solid var(--bg-secondary);
+        }
+
+        .return-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--warning-primary);
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: grid;
+            place-items: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+            border: 2px solid var(--bg-secondary);
+        }
+
+        .enhanced-step-content {
+            text-align: center;
+            width: 100%;
+        }
+
+        .step-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .step-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-tertiary);
+            margin-bottom: 0.5rem;
+            min-height: 2rem;
+        }
+
+        .step-assignee {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--accent-primary);
+            background: rgba(37, 99, 235, 0.1);
+            padding: 0.3rem 0.6rem;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .step-date {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 0.3rem;
+        }
+
+        /* ===== ENHANCED PARTICLE EXPLOSION ANIMATION ===== */
+        .particle-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .particle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success-primary);
+            opacity: 0;
+            animation: particleBurst 2s ease-out forwards;
+        }
+
+            .particle:nth-child(1) {
+                animation-delay: 0.1s;
+                background: var(--success-primary);
+            }
+
+            .particle:nth-child(2) {
+                animation-delay: 0.2s;
+                background: var(--accent-primary);
+            }
+
+            .particle:nth-child(3) {
+                animation-delay: 0.3s;
+                background: var(--warning-primary);
+            }
+
+            .particle:nth-child(4) {
+                animation-delay: 0.4s;
+                background: var(--danger-primary);
+            }
+
+            .particle:nth-child(5) {
+                animation-delay: 0.5s;
+                background: var(--success-primary);
+            }
+
+            .particle:nth-child(6) {
+                animation-delay: 0.6s;
+                background: var(--accent-primary);
+            }
+
+            .particle:nth-child(7) {
+                animation-delay: 0.7s;
+                background: var(--warning-primary);
+            }
+
+            .particle:nth-child(8) {
+                animation-delay: 0.8s;
+                background: var(--danger-primary);
+            }
+
+            .particle:nth-child(9) {
+                animation-delay: 0.9s;
+                background: var(--success-primary);
+            }
+
+            .particle:nth-child(10) {
+                animation-delay: 1.0s;
+                background: var(--accent-primary);
+            }
+
+            .particle:nth-child(11) {
+                animation-delay: 1.1s;
+                background: var(--warning-primary);
+            }
+
+            .particle:nth-child(12) {
+                animation-delay: 1.2s;
+                background: var(--danger-primary);
+            }
+
+        @@keyframes particleBurst {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(0deg);
+                opacity: 1;
+            }
+
+            20% {
+                opacity: 1;
+            }
+
+            100% {
+                transform: translate( calc(-50% + var(--tx, 0px)), calc(-50% + var(--ty, 0px)) ) scale(1) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* Enhanced Success Pulse Animation */
+        .success-pulse {
+            animation: successPulse 3s ease-out infinite;
+        }
+
+        @@keyframes successPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+            }
+
+            50% {
+                box-shadow: 0 0 0 15px rgba(16, 185, 129, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            }
+        }
+
+        /* Final Celebration Animation */
+        .celebration-tick {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            color: white;
+            opacity: 0;
+            animation: celebrationTick 0.5s ease-in 1.5s forwards;
+            z-index: 2;
+        }
+
+        @@keyframes celebrationTick {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+
+            70% {
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        /* ===== PROGRESS LINE ANIMATION ===== */
+        .progress-animated {
+            animation: progressFlow 5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        @@keyframes progressFlow {
+            0% {
+                width: calc((@(progress - 15) / 100) * 90%);
+            }
+
+            100% {
+                width: calc((@(progress) / 100) * 90%);
+            }
+        }
+
+        /* ===== ENHANCED DETAILS GRID LAYOUT ===== */
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .detail-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-sm);
+        }
+
+            .detail-card:hover {
+                border-color: var(--accent-primary);
+                transform: translateY(-2px);
+                box-shadow: var(--shadow-md);
+            }
+
+        .detail-section {
+            margin-bottom: 1.5rem;
+        }
+
+            .detail-section:last-child {
+                margin-bottom: 0;
+            }
+
+            .detail-section .label {
+                font-size: 0.8rem;
+                color: var(--text-tertiary);
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                margin-bottom: 0.5rem;
+                font-weight: 600;
+            }
+
+            .detail-section .value {
+                font-size: 1rem;
+                color: var(--text-primary);
+                margin-bottom: 0.5rem;
+                word-break: break-word;
+                overflow-wrap: break-word;
+                white-space: normal;
+                line-height: 1.5;
+            }
+
+        /* FIXED: Description text wrapping */
+        .description-text {
+            word-break: break-word;
+            overflow-wrap: break-word;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            padding: 0.5rem 0;
+        }
+
+        /* Status and Priority Badges */
+        .status-badge, .priority-badge {
+            display: inline-block;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border: 1px solid;
+        }
+
+        .status-draft {
+            background: var(--bg-tertiary);
+            color: var(--text-tertiary);
+            border-color: var(--border-primary);
+        }
+
+        .status-pending, .status-returned {
+            background: var(--warning-light);
+            color: var(--warning-primary);
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+
+        .status-recommended {
+            background: rgba(139, 92, 246, 0.1);
+            color: #8b5cf6;
+            border-color: rgba(139, 92, 246, 0.2);
+        }
+
+        .status-approved {
+            background: var(--info-light);
+            color: var(--info-primary);
+            border-color: rgba(14, 165, 233, 0.2);
+        }
+
+        .status-rejected {
+            background: var(--danger-light);
+            color: var(--danger-primary);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        .status-developmentstarted, .status-developmentcompleted, .status-bugsfound, .status-bugsfixed {
+            background: rgba(37, 99, 235, 0.1);
+            color: var(--accent-primary);
+            border-color: rgba(37, 99, 235, 0.2);
+        }
+
+        .status-uatpending, .status-uatcompleted, .status-readytorelease {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning-primary);
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+
+        .status-liveandclosed {
+            background: var(--success-light);
+            color: var(--success-primary);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        .priority-high {
+            background: var(--danger-light);
+            color: var(--danger-primary);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        .priority-medium {
+            background: var(--warning-light);
+            color: var(--warning-primary);
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+
+        .priority-low {
+            background: var(--success-light);
+            color: var(--success-primary);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        /* Full Width Sections */
+        .full-width-section {
+            grid-column: 1 / -1;
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .comment-section {
+            background: var(--bg-tertiary);
+            padding: 1rem;
+            border-radius: var(--radius-md);
+            margin-top: 1rem;
+            border: 1px solid var(--border-primary);
+        }
+
+        .comment-item {
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+            .comment-item:last-child {
+                margin-bottom: 0;
+                padding-bottom: 0;
+                border-bottom: none;
+            }
+
+        .comment-meta {
+            font-size: 0.8rem;
+            color: var(--text-tertiary);
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .list-section {
+            margin-top: 1rem;
+        }
+
+            .list-section ul {
+                list-style: none;
+                padding-left: 0;
+            }
+
+            .list-section li {
+                padding: 0.75rem 0;
+                border-bottom: 1px solid var(--border-primary);
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+
+                .list-section li:before {
+                    content: "•";
+                    color: var(--accent-primary);
+                    font-size: 1.2rem;
+                }
+
+                .list-section li:last-child {
+                    border-bottom: none;
+                }
+
+        /* FIXED: Make main details page fill the available height with scrolling */
+        .full-detail-content {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh / var(--scale-factor) - 6rem);
+            max-height: 900px;
+            overflow: hidden;
+        }
+
+        .full-detail-scrollable {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+            /* Custom scrollbar for details page */
+            .full-detail-scrollable::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            .full-detail-scrollable::-webkit-scrollbar-track {
+                background: var(--bg-tertiary);
+                border-radius: 3px;
+            }
+
+            .full-detail-scrollable::-webkit-scrollbar-thumb {
+                background: var(--border-accent);
+                border-radius: 3px;
+            }
+
+                .full-detail-scrollable::-webkit-scrollbar-thumb:hover {
+                    background: var(--text-tertiary);
+                }
+
+        /* ===== MOBILE RESPONSIVE STYLES ===== */
+        @@media (max-width: 1200px) {
+            .enhanced-step {
+                max-width: 14%;
+            }
+
+            .enhanced-step-icon {
+                width: 60px;
+                height: 60px;
+                font-size: 1.3rem;
+            }
+
+            .step-title {
+                font-size: 0.85rem;
+            }
+
+            .step-subtitle {
+                font-size: 0.7rem;
+            }
+        }
+
+        @@media (max-width: 992px) {
+            .details-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .enhanced-step {
+                max-width: 16%;
+            }
+
+            .enhanced-step-icon {
+                width: 50px;
+                height: 50px;
+                font-size: 1.1rem;
+            }
+
+            .step-title {
+                font-size: 0.8rem;
+            }
+
+            .step-subtitle {
+                font-size: 0.65rem;
+                min-height: 1.5rem;
+            }
+
+            .step-assignee {
+                font-size: 0.75rem;
+                padding: 0.2rem 0.4rem;
+            }
+        }
+
+        @@media (max-width: 768px) {
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .enhanced-stepper {
+                padding: 1.5rem;
+            }
+
+            .enhanced-horizontal-stepper {
+                flex-wrap: wrap;
+                gap: 1rem;
+            }
+
+            .enhanced-step {
+                max-width: 48%;
+                flex: 0 0 48%;
+                margin-bottom: 1.5rem;
+            }
+
+            .enhanced-step-icon {
+                width: 60px;
+                height: 60px;
+                font-size: 1.2rem;
+            }
+
+            .stepper-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+
+            .full-width-section {
+                padding: 1rem;
+            }
+
+            .detail-card {
+                padding: 1.25rem;
+            }
+
+            .report-button-container {
+                justify-content: center;
+                margin-bottom: 1rem;
+            }
+
+            .excel-report-btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .full-detail-content {
+                height: auto;
+                max-height: none;
+            }
+
+            .full-detail-scrollable {
+                max-height: none;
+            }
+        }
+
+        @@media (max-width: 576px) {
+            .enhanced-stepper {
+                padding: 1rem;
+            }
+
+            .enhanced-step {
+                max-width: 100%;
+                flex: 0 0 100%;
+                margin-bottom: 1rem;
+            }
+
+            .enhanced-step-icon {
+                width: 50px;
+                height: 50px;
+                font-size: 1.1rem;
+            }
+
+            .enhanced-horizontal-stepper::before {
+                display: none;
+            }
+
+            .enhanced-stepper-fill {
+                display: none;
+            }
+
+            .enhanced-horizontal-stepper {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+
+            .enhanced-step {
+                flex-direction: row;
+                align-items: center;
+                text-align: left;
+                width: 100%;
+                max-width: 100%;
+                gap: 1rem;
+            }
+
+            .enhanced-step-content {
+                text-align: left;
+                flex: 1;
+            }
+
+            .enhanced-step-icon {
+                margin-bottom: 0;
+            }
+
+            .sub-step-container {
+                margin-left: 2rem;
+                padding-left: 0.75rem;
+            }
+
+            .sub-step-indicator {
+                width: 30px;
+                height: 30px;
+                font-size: 0.8rem;
+            }
+
+            .detail-card {
+                padding: 1rem;
+            }
+
+            .detail-section .label {
+                font-size: 0.75rem;
+            }
+
+            .detail-section .value {
+                font-size: 0.9rem;
+            }
+
+            .full-detail-content {
+                height: auto;
+                max-height: none;
+            }
+        }
+    </style>
+
+    <!-- ===== ENHANCED FULL DETAILS CONTENT (For Main Details Page) ===== -->
+    <div class="full-detail-content">
+        <!-- Excel Report Button Section -->
+        <div class="report-button-container">
+            @if (ViewBag.IsPane != true)
+            {
+                <form id="excelReportForm" method="get" asp-action="GenerateExcelReport" asp-controller="CRF" style="display: inline;">
+                    <input type="hidden" name="crfId" value="@Model.CRF?.CRFId" />
+                    <button type="submit" class="excel-report-btn" id="excelReportButton">
+                        <i class="fas fa-file-excel"></i> Generate Excel Report
+                    </button>
+                </form>
+                <div class="report-loading" id="reportLoading">
+                    <div class="loading-spinner"></div>
+                    Generating Excel Report...
+                </div>
+            }
+        </div>
+
+        <!-- Scrollable content area -->
+        <div class="full-detail-scrollable">
+            <!-- Enhanced Horizontal Stepper -->
+            <div class="enhanced-stepper">
+                <div class="stepper-header">
+                    <div>
+                        <div class="progress-text">Overall Progress</div>
+                        <div class="progress-percentage">@progress%</div>
+                    </div>
+                    <div class="status-badge status-@(Model.CRF?.Status?.Name?.ToLower()?.Replace(" ", "") ?? "none")">
+                        @(Model.CRF?.Status?.Name ?? "N/A")
+                    </div>
+                </div>
+
+                <div class="enhanced-horizontal-stepper">
+                    <div class="enhanced-stepper-fill progress-animated"></div>
+
+                    <!-- STEP 1: Draft -->
+                    <div class="enhanced-step @(IsPhaseActive("draft")?"active":progress>0?"completed":"")">
+                        <div class="enhanced-step-icon">
+                            <i class="fas fa-edit"></i>
+                            @if (progress > 0)
+                            {
+                                <div class="step-badge"><i class="fas fa-check"></i></div>
+                            }
+                        </div>
+                        <div class="enhanced-step-content">
+                            <div class="step-title">Draft</div>
+                            <div class="step-subtitle">Initial creation</div>
+                            <div class="step-assignee">@GetCreatedByWithCode()</div>
+                            <div class="step-date">@(Model.CRF?.CreatedAt.ToString("MMM dd, yyyy") ?? "")</div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: DEPT REVIEW (COLLAPSIBLE) -->
+                    <div class="enhanced-step @(IsPhaseActive("dept")?"active":progress>30?"completed":"") @(HasReturnStatus("dept")?"returned":"")">
+                        <div class="enhanced-step-icon enhanced-step-toggle @(IsPhaseActive("dept")?"open":"")" onclick="toggleSubSteps(this, 'dept')">
+                            <i class="fas fa-user-tie"></i>
+                            @if (progress > 30 && !HasReturnStatus("dept"))
+                            {
+                                <div class="step-badge"><i class="fas fa-check"></i></div>
+                            }
+                            @if (HasReturnStatus("dept"))
+                            {
+                                <div class="return-badge"><i class="fas fa-undo"></i></div>
+                            }
+                        </div>
+                        <div class="enhanced-step-content">
+                            <div class="step-title">Department Review</div>
+                            <div class="step-subtitle">
+                                @if (HasReturnStatus("dept"))
+                                {
+                                    <text>Returned by @GetDeptHeadActionByName()</text>
+                                }
+                                else
+                                {
+                                    <text>Pending to Recommended</text>
+                                }
+                            </div>
+                            <div class="step-assignee">@Model.DeptHeadName</div>
+                            @if (HasReturnStatus("dept"))
+                            {
+                                <div class="return-status-indicator">
+                                    <i class="fas fa-undo"></i>
+                                    Returned on @GetReturnDate("dept")
+                                </div>
+                            }
+                        </div>
+                        <div class="sub-step-container @(IsPhaseActive("dept")?"open":"")" id="sub-dept">
+                            <div class="sub-step @(status=="Pending"?"active":progress>15?"completed":"")">
+                                <div class="sub-step-indicator"><i class="fas fa-clock"></i></div>
+                                <div class="sub-step-content">
+                                    <div class="sub-step-info">
+                                        <div class="sub-step-title">Pending Review</div>
+                                    </div>
+                                </div>
+                            </div>
+                            @if (Model.CRF?.DeptHeadAction == "Rejected")
+                            {
+                                <div class="sub-step rejected">
+                                    <div class="sub-step-indicator"><i class="fas fa-times"></i></div>
+                                    <div class="sub-step-content">
+                                        <div class="sub-step-info">
+                                            <div class="sub-step-title">Rejected</div>
+                                            <div class="sub-step-meta" style="color: var(--danger-primary);">By @GetDeptHeadActionByName()</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                            else if (Model.CRF?.DeptHeadAction == "Returned")
+                            {
+                                <div class="sub-step returned">
+                                    <div class="sub-step-indicator"><i class="fas fa-undo"></i></div>
+                                    <div class="sub-step-content">
+                                        <div class="sub-step-info">
+                                            <div class="sub-step-title">Returned</div>
+                                            <div class="sub-step-meta" style="color: var(--warning-primary);">By @GetDeptHeadActionByName()</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                            else if (progress > 30)
+                            {
+                                <div class="sub-step completed">
+                                    <div class="sub-step-indicator"><i class="fas fa-thumbs-up"></i></div>
+                                    <div class="sub-step-content">
+                                        <div class="sub-step-info">
+                                            <div class="sub-step-title">Recommended</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: Approved -->
+                    <div class="enhanced-step @(IsPhaseActive("cto")||HasReturnStatus("cto")?"active":progress>45?"completed":"") @(HasReturnStatus("cto")?"returned":"")">
+                        <div class="enhanced-step-icon">
+                            <i class="fas fa-check-double"></i>
+                            @if (progress > 45 && !HasReturnStatus("cto"))
+                            {
+                                <div class="step-badge"><i class="fas fa-check"></i></div>
+                            }
+                            @if (HasReturnStatus("cto"))
+                            {
+                                <div class="return-badge"><i class="fas fa-undo"></i></div>
+                            }
+                        </div>
+                        <div class="enhanced-step-content">
+                            <div class="step-title">Approved</div>
+                            <div class="step-subtitle">
+                                @if (HasReturnStatus("cto"))
+                                {
+                                    <text>Returned by @GetCtoActionByName()</text>
+                                }
+                                else
+                                {
+                                    <text>CTO sign-off</text>
+                                }
+                            </div>
+                            <div class="step-assignee">@GetCtoActionByName()</div>
+                            @if (HasReturnStatus("cto"))
+                            {
+                                <div class="return-status-indicator">
+                                    <i class="fas fa-undo"></i>
+                                    Returned on @GetReturnDate("cto")
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="step-date">@Model.CRF?.CtoActionAt?.ToString("MMM dd, yyyy")</div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: DEVELOPMENT (COLLAPSIBLE) -->
+                    <div class="enhanced-step @(IsPhaseActive("dev")?"active":progress>70?"completed":"")">
+                        <div class="enhanced-step-icon enhanced-step-toggle @(IsPhaseActive("dev")?"open":"")" onclick="toggleSubSteps(this, 'dev')">
+                            <i class="fas fa-code"></i>
+                            @if (progress > 70)
+                            {
+                                <div class="step-badge"><i class="fas fa-check"></i></div>
+                            }
+                        </div>
+                        <div class="enhanced-step-content">
+                            <div class="step-title">Development</div>
+                            <div class="step-subtitle">Coding & Fixes</div>
+                            <div class="step-assignee">@Model.TeamLeadName</div>
+                            @if (Model.CRF?.DevelopmentStartDate.HasValue == true)
+                            {
+                                <div class="step-date">Started: @(Model.CRF.DevelopmentStartDate?.ToString("MMM dd, yyyy") ?? "")</div>
+                            }
+                        </div>
+                        <div class="sub-step-container @(IsPhaseActive("dev")?"open":"")" id="sub-dev">
+                            <!-- Development Started -->
+                            <div class="sub-step @(status=="Development Started"?"active":progress>55?"completed":"")">
+                                <div class="sub-step-indicator"><i class="fas fa-play"></i></div>
+                                <div class="sub-step-content">
+                                    <div class="sub-step-info">
+                                        <div class="sub-step-title">Started</div>
+                                        @if (Model.CRF?.DevelopmentStartDate.HasValue == true)
+                                        {
+                                            <div class="sub-step-meta">@(Model.CRF.DevelopmentStartDate?.ToString("MMM dd, yyyy") ?? "")</div>
+                                        }
+                                    </div>
+                                    @if (developers.Any())
+                                    {
+                                        <div class="sub-step-assignees">
+                                            <div class="assignee-role">DEVELOPERS</div>
+                                            <div class="assignee-list">
+                                                @foreach (var developer in developers)
+                                                {
+                                                    <div class="assignee-item">@developer</div>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- Development Completed -->
+                            <div class="sub-step @(status=="Development Completed"?"active":progress>65?"completed":"")">
+                                <div class="sub-step-indicator"><i class="fas fa-code-branch"></i></div>
+                                <div class="sub-step-content">
+                                    <div class="sub-step-info">
+                                        <div class="sub-step-title">Completed</div>
+                                    </div>
+                                    @if (developers.Any())
+                                    {
+                                        <div class="sub-step-assignees">
+                                            <div class="assignee-role">DEVELOPERS</div>
+                                            <div class="assignee-list">
+                                                @foreach (var developer in developers)
+                                                {
+                                                    <div class="assignee-item">@developer</div>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            @if (status == "Bugs Found")
+                            {
+                                <div class="sub-step rejected">
+                                    <div class="sub-step-indicator"><i class="fas fa-bug"></i></div>
+                                    <div class="sub-step-content">
+                                        <div class="sub-step-info">
+                                            <div class="sub-step-title">Bugs Found</div>
+                                            <div class="sub-step-meta" style="color: var(--danger-primary);">Returned to Dev</div>
+                                        </div>
+                                        @if (testers.Any())
+                                        {
+                                            <div class="sub-step-assignees">
+                                                <div class="assignee-role">TESTERS</div>
+                                                <div class="assignee-list">
+                                                    @foreach (var tester in testers)
+                                                    {
+                                                        <div class="assignee-item">@tester</div>
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+
+                            @if (status == "Bugs Fixed")
+                            {
+                                <div class="sub-step completed">
+                                    <div class="sub-step-indicator"><i class="fas fa-tools"></i></div>
+                                    <div class="sub-step-content">
+                                        <div class="sub-step-info">
+                                            <div class="sub-step-title">Bugs Fixed</div>
+                                        </div>
+                                        @if (developers.Any())
+                                        {
+                                            <div class="sub-step-assignees">
+                                                <div class="assignee-role">DEVELOPERS</div>
+                                                <div class="assignee-list">
+                                                    @foreach (var developer in developers)
+                                                    {
+                                                        <div class="assignee-item">@developer</div>
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- STEP 5: TESTING (COLLAPSIBLE) -->
+                    <div class="enhanced-step @(IsPhaseActive("test")?"active":progress>85?"completed":"")">
+                        <div class="enhanced-step-icon enhanced-step-toggle @(IsPhaseActive("test")?"open":"")" onclick="toggleSubSteps(this, 'test')">
+                            <i class="fas fa-vial"></i>
+                            @if (progress > 85)
+                            {
+                                <div class="step-badge"><i class="fas fa-check"></i></div>
+                            }
+                        </div>
+                        <div class="enhanced-step-content">
+                            <div class="step-title">Testing</div>
+                            <div class="step-subtitle">UAT & QA</div>
+                            <div class="step-assignee">Testing Team</div>
+                        </div>
+                        <div class="sub-step-container @(IsPhaseActive("test")?"open":"")" id="sub-test">
+                            <!-- UAT Pending -->
+                            <div class="sub-step @(status=="UAT Pending"?"active":progress>75?"completed":"")">
+                                <div class="sub-step-indicator"><i class="fas fa-hourglass-half"></i></div>
+                                <div class="sub-step-content">
+                                    <div class="sub-step-info">
+                                        <div class="sub-step-title">UAT Pending</div>
+                                    </div>
+                                    @if (testers.Any())
+                                    {
+                                        <div class="sub-step-assignees">
+                                            <div class="assignee-role">TESTERS</div>
+                                            <div class="assignee-list">
+                                                @foreach (var tester in testers)
+                                                {
+                                                    <div class="assignee-item">@tester</div>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- UAT Completed -->
+                            <div class="sub-step @(status=="UAT Completed"?"active":progress>82?"completed":"")">
+                                <div class="sub-step-indicator"><i class="fas fa-search"></i></div>
+                                <div class="sub-step-content">
+                                    <div class="sub-step-info">
+                                        <div class="sub-step-title">UAT Completed</div>
+                                    </div>
+                                    @if (testers.Any())
+                                    {
+                                        <div class="sub-step-assignees">
+                                            <div class="assignee-role">TESTERS</div>
+                                            <div class="assignee-list">
+                                                @foreach (var tester in testers)
+                                                {
+                                                    <div class="assignee-item">@tester</div>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- Ready to Release -->
+                            <div class="sub-step @(status=="Ready to Release"?"active":progress>85?"completed":"")">
+                                <div class="sub-step-indicator"><i class="fas fa-paper-plane"></i></div>
+                                <div class="sub-step-content">
+                                    <div class="sub-step-info">
+                                        <div class="sub-step-title">Ready to Release</div>
+                                    </div>
+                                    @if (testers.Any())
+                                    {
+                                        <div class="sub-step-assignees">
+                                            <div class="assignee-role">TESTERS</div>
+                                            <div class="assignee-list">
+                                                @foreach (var tester in testers)
+                                                {
+                                                    <div class="assignee-item">@tester</div>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 6: Live -->
+                    <div class="enhanced-step @(IsPhaseActive("live")?"active":progress==100?"completed":"")">
+                        <div class="enhanced-step-icon @(IsPhaseActive("live")?"success-pulse":"")">
+                            <i class="fas fa-rocket"></i>
+                            @if (IsPhaseActive("live"))
+                            {
+                                <div class="particle-container">
+                                    <div class="particle" style="--tx: 60px; --ty: -60px;"></div>
+                                    <div class="particle" style="--tx: -60px; --ty: -60px;"></div>
+                                    <div class="particle" style="--tx: 60px; --ty: 60px;"></div>
+                                    <div class="particle" style="--tx: -60px; --ty: 60px;"></div>
+                                    <div class="particle" style="--tx: 80px; --ty: 0px;"></div>
+                                    <div class="particle" style="--tx: -80px; --ty: 0px;"></div>
+                                    <div class="particle" style="--tx: 0px; --ty: 80px;"></div>
+                                    <div class="particle" style="--tx: 0px; --ty: -80px;"></div>
+                                    <div class="particle" style="--tx: 45px; --ty: -45px;"></div>
+                                    <div class="particle" style="--tx: -45px; --ty: -45px;"></div>
+                                    <div class="particle" style="--tx: 45px; --ty: 45px;"></div>
+                                    <div class="particle" style="--tx: -45px; --ty: 45px;"></div>
+                                </div>
+                                <div class="celebration-tick"><i class="fas fa-check"></i></div>
+                            }
+                            @if (progress == 100)
+                            {
+                                <div class="step-badge"><i class="fas fa-check"></i></div>
+                            }
+                        </div>
+                        <div class="enhanced-step-content">
+                            <div class="step-title">Live</div>
+                            <div class="step-subtitle">Production release</div>
+                            <div class="step-assignee">Release Manager</div>
+                            <div class="step-date">@(Model.CRF?.LiveAndClosedDate?.ToString("MMM dd, yyyy") ?? "")</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enhanced Details Grid Layout -->
+            <div class="details-grid">
+                <!-- Basic Information Card -->
+                <div class="detail-card">
+                    <div class="detail-section">
+                        <div class="label">CRF ID</div>
+                        <div class="value">@(Model.CRF?.CRFId.ToString() ?? "N/A")</div>
+                    </div>
+                    <div class="detail-section">
+                        <div class="label">Name</div>
+                        <div class="value">@(Model.CRF?.Name ?? "N/A")</div>
+                    </div>
+                    <div class="detail-section">
+                        <div class="label">Type</div>
+                        <div class="value">@(Model.CRF?.Type ?? "N/A")</div>
+                    </div>
+                    <div class="detail-section">
+                        <div class="label">Department</div>
+                        <div class="value">@(Model.CRF?.Department ?? "N/A")</div>
+                    </div>
+                </div>
+
+                <!-- Status & Priority Card -->
+                <div class="detail-card">
+                    <div class="detail-section">
+                        <div class="label">Status</div>
+                        <div class="value">
+                            <span class="status-badge status-@(Model.CRF?.Status?.Name?.ToLower()?.Replace(" ", "") ?? "none")">
+                                @(Model.CRF?.Status?.Name ?? "N/A")
+                            </span>
+                        </div>
+                    </div>
+                    <div class="detail-section">
+                        <div class="label">Priority</div>
+                        <div class="value">
+                            <span class="priority-badge priority-@(Model.CRF?.Priority?.ToLower() ?? "none")">
+                                @(Model.CRF?.Priority ?? "N/A")
+                            </span>
+                        </div>
+                    </div>
+                    <div class="detail-section">
+                        <div class="label">Created By</div>
+                        <!-- FIXED: Show employee code with name -->
+                        <div class="value">@GetCreatedByWithCode()</div>
+                    </div>
+                    <div class="detail-section">
+                        <div class="label">Created At</div>
+                        <div class="value">@(Model.CRF?.CreatedAt.ToString("g") ?? "N/A")</div>
+                    </div>
+                </div>
+
+                <!-- Timeline Card -->
+                <div class="detail-card">
+                    <div class="detail-section">
+                        <div class="label">Requested Date</div>
+                        <div class="value">@(Model.CRF?.RequestedDate.ToString("g") ?? "N/A")</div>
+                    </div>
+                    @if (Model.CRF?.DevelopmentStartDate.HasValue == true)
+                    {
+                        <div class="detail-section">
+                            <div class="label">Development Start</div>
+                            <div class="value">@(Model.CRF.DevelopmentStartDate?.ToString("g") ?? "N/A")</div>
+                        </div>
+                    }
+                    @if (Model.CRF?.TargetDevelopmentEndDate.HasValue == true)
+                    {
+                        <div class="detail-section">
+                            <div class="label">Target Dev End</div>
+                            <div class="value">@(Model.CRF.TargetDevelopmentEndDate?.ToString("g") ?? "N/A")</div>
+                        </div>
+                    }
+                    @if (Model.CRF?.DevelopmentCompletedDate.HasValue == true)
+                    {
+                        <div class="detail-section">
+                            <div class="label">Development Completed</div>
+                            <div class="value">@(Model.CRF.DevelopmentCompletedDate?.ToString("g") ?? "N/A")</div>
+                        </div>
+                    }
+                    @if (Model.CRF?.TargetLiveAndClosedDate.HasValue == true)
+                    {
+                        <div class="detail-section">
+                            <div class="label">Target Live Date</div>
+                            <div class="value">@(Model.CRF.TargetLiveAndClosedDate?.ToString("g") ?? "N/A")</div>
+                        </div>
+                    }
+                    @if (Model.CRF?.CompletionDate.HasValue == true)
+                    {
+                        <div class="detail-section">
+                            <div class="label">Completion Date</div>
+                            <div class="value">@(Model.CRF.CompletionDate?.ToString("g") ?? "N/A")</div>
+                        </div>
+                    }
+
+                    <!-- Compact Delay Status Section -->
+                    @if (ViewBag.CanViewDelayedStatus == true)
+                    {
+                        <div class="detail-section">
+                            <div class="label">Schedule Status</div>
+                            <div class="compact-delay-container">
+                                @if (Model.IsDevelopmentDelayed)
+                                {
+                                    <a href="#" class="delay-status-badge delay-dev">
+                                        <div class="delay-icon">
+                                            <i class="fas fa-exclamation-triangle"></i>
+                                        </div>
+                                        <div class="delay-content">
+                                            <div class="delay-label">Development Delay</div>
+                                            <div class="delay-duration">@Model.DevelopmentDelayedDays days overdue</div>
+                                        </div>
+                                    </a>
+                                }
+                                @if (Model.IsOverallDelayed)
+                                {
+                                    <a href="#" class="delay-status-badge delay-overall">
+                                        <div class="delay-icon">
+                                            <i class="fas fa-calendar-times"></i>
+                                        </div>
+                                        <div class="delay-content">
+                                            <div class="delay-label">Overall Schedule Delay</div>
+                                            <div class="delay-duration">@Model.OverallDelayedDays days overdue</div>
+                                        </div>
+                                    </a>
+                                }
+                                @if (!Model.IsDevelopmentDelayed && !Model.IsOverallDelayed)
+                                {
+                                    <a href="#" class="delay-status-badge delay-ontime">
+                                        <div class="delay-icon">
+                                            <i class="fas fa-check-circle"></i>
+                                        </div>
+                                        <div class="delay-content">
+                                            <div class="delay-label">On Schedule</div>
+                                            <div class="delay-duration">All milestones on track</div>
+                                        </div>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Team Assignments Card -->
+                <div class="detail-card">
+                    <div class="detail-section">
+                       <label class="control-label">Department Head</label>
+    <p class="form-control-static">
+        @if (Model.DeptHeadName != null)
+        {
+            @Model.DeptHeadName
+        }
+        else
+        {
+            <span class="text-muted">Not Assigned</span>
+        }
+    </p>
+                    </div>
+                    <div class="detail-section">
+                        <div class="label">Team Lead</div>
+                        <div class="value">@(Model.TeamLeadName ?? "Not Assigned")</div>
+                    </div>
+                    <div class="detail-section">
+                        <div class="label">Developers</div>
+                        <div class="value">
+                            @if (developers.Any())
+                            {
+                                <div class="assignee-list">
+                                    @foreach (var developer in developers)
+                                    {
+                                        <div class="assignee-item">@developer</div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <text>Not Assigned</text>
+                            }
+                        </div>
+                    </div>
+                    <div class="detail-section">
+                        <div class="label">Testers</div>
+                        <div class="value">
+                            @if (testers.Any())
+                            {
+                                <div class="assignee-list">
+                                    @foreach (var tester in testers)
+                                    {
+                                        <div class="assignee-item">@tester</div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <text>Not Assigned</text>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Full Width Sections -->
+            @if (!string.IsNullOrEmpty(Model.CRF?.Description))
+            {
+                <div class="full-width-section">
+                    <div class="label">Description</div>
+                    <div class="value description-text">@Model.CRF.Description</div>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.CRF?.Remarks))
+            {
+                <div class="full-width-section">
+                    <div class="label">Remarks</div>
+                    <div class="value description-text">@Model.CRF.Remarks</div>
+                </div>
+            }
+
+            @if (Model.CRF?.ReviewRemarks?.Any() == true)
+            {
+                <div class="full-width-section">
+                    <div class="label">Review Remarks</div>
+                    <div class="comment-section">
+                        @foreach (var remark in Model.CRF.ReviewRemarks)
+                        {
+                            <div class="comment-item">
+                                <div class="comment-meta">
+                                    <span>Remark by @(ViewBag.RemarkAuthors != null && ViewBag.RemarkAuthors.ContainsKey(remark.Id) ? ViewBag.RemarkAuthors[remark.Id] : remark.EmpCode ?? "Unknown")</span>
+                                    <span>@(remark.CreatedAt.ToString("g"))</span>
+                                </div>
+                                <div class="value description-text">@(remark.RemarkText ?? "No content")</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (Model.CRF?.Attachments?.Any() == true)
+            {
+                <div class="full-width-section">
+                    <div class="label">Attachments</div>
+                    <div class="list-section">
+                        <ul>
+                            @foreach (var attachment in Model.CRF.Attachments)
+                            {
+                                <li>
+                                    @if (IsImage(attachment.FileType))
+                                    {
+                                        <img src="data:@attachment.FileType;base64,@attachment.FilePath" alt="Preview of @attachment.FileName" style="max-width: 100px; max-height: 100px; margin-right: 10px; border-radius: 4px;" />
+                                    }
+                                    <a href="data:@attachment.FileType;base64,@attachment.FilePath" download="@attachment.FileName" style="margin-right: 10px;">Download @(attachment.FileName ?? "File")</a>
+                                    <span style="color: var(--text-tertiary); font-size: 0.8rem;">
+                                        (Uploaded by @(ViewBag.AttachmentUploaders != null && ViewBag.AttachmentUploaders.ContainsKey(attachment.AttachmentId) ? ViewBag.AttachmentUploaders[attachment.AttachmentId] : attachment.UploadedByEmpCode ?? "Unknown") at @(attachment.UploadedAt.ToString("g")))
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<script>
+    function toggleSubSteps(toggle, phase) {
+        const container = document.getElementById('sub-' + phase);
+        const isOpen = container.classList.contains('open');
+        container.classList.toggle('open', !isOpen);
+        toggle.classList.toggle('open', !isOpen);
+    }
+
+    // Excel Report Generation with proper download handling
+    document.addEventListener("DOMContentLoaded", () => {
+        const status = "@status";
+
+        // Auto-expand relevant sections based on current status
+        if (["Pending", "Recommended", "Rejected", "Returned"].includes(status)) {
+            toggleSubSteps(document.querySelector('.enhanced-step-toggle'), 'dept');
+        }
+
+        if (["Development Started", "Development Completed", "Bugs Found", "Bugs Fixed"].includes(status)) {
+            const toggle = document.querySelectorAll('.enhanced-step-toggle')[1];
+            if (toggle) toggleSubSteps(toggle, 'dev');
+        }
+
+        if (["UAT Pending", "UAT Completed", "Ready to Release"].includes(status)) {
+            const toggle = document.querySelectorAll('.enhanced-step-toggle')[2];
+            if (toggle) toggleSubSteps(toggle, 'test');
+        }
+
+        // Handle Excel report form submission
+        const excelReportForm = document.getElementById('excelReportForm');
+        const excelReportButton = document.getElementById('excelReportButton');
+        const reportLoading = document.getElementById('reportLoading');
+
+        if (excelReportForm && excelReportButton && reportLoading) {
+            excelReportForm.addEventListener('submit', function (e) {
+                // Show loading animation
+                excelReportButton.style.display = 'none';
+                reportLoading.style.display = 'flex';
+
+                // The form will submit normally and trigger download
+                // Hide loading after 15 seconds (in case of error)
+                setTimeout(() => {
+                    excelReportButton.style.display = 'inline-flex';
+                    reportLoading.style.display = 'none';
+                }, 15000);
+            });
+        }
+
+        // Check for any TempData errors
+        const errorMessage = "@(TempData["Error"]?.ToString() ?? "")";
+        if (errorMessage) {
+            console.error('Server error:', errorMessage);
+            // You can show an alert or update UI to display the error
+            if (errorMessage.includes("Excel report")) {
+                alert('Error generating report: ' + errorMessage);
+            }
+        }
+    });
+</script>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />

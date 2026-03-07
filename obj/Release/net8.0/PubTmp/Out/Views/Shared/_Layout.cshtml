@@ -1,0 +1,2227 @@
+﻿@inject Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> userManager
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] – CRF Management</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" />
+    @await RenderSectionAsync("Styles", required: false)
+    <style>
+        /* Professional Corporate Light Theme Variables - Sophisticated Color Palette */
+        :root {
+            --bg-primary: #F9FAFC;
+            --bg-secondary: #FFFFFF;
+            --bg-tertiary: #F8F9FA;
+            --bg-sidebar: #FFFFFF;
+            --bg-card: #FFFFFF;
+            --bg-hover: #F5F7FA;
+            --border-primary: #E8EBF0;
+            --border-secondary: #DEE2E9;
+            --border-accent: #CBD2E0;
+            --text-primary: #1A1D29;
+            --text-secondary: #5A6072;
+            --text-tertiary: #8A91A6;
+            --text-muted: #9FA6BC;
+            --accent-primary: #2563EB;
+            --accent-secondary: #3B82F6;
+            --accent-gradient: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+            --accent-hover: #1D4ED8;
+            --success-primary: #10B981;
+            --success-light: #ECFDF5;
+            --warning-primary: #F59E0B;
+            --warning-light: #FFFBEB;
+            --danger-primary: #EF4444;
+            --danger-light: #FEF2F2;
+            --info-primary: #0EA5E9;
+            --info-light: #F0F9FF;
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --radius-xl: 20px;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+            --shadow-md: 0 4px 12px 0 rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 8px 24px -2px rgba(0, 0, 0, 0.08);
+            --shadow-xl: 0 16px 40px -4px rgba(0, 0, 0, 0.1);
+            --scale-factor: 0.73;
+            --inverse-scale: 1.36986;
+            --sidebar-width: 280px;
+            --header-height: 80px;
+        }
+
+        /* Typography System */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            overflow: hidden;
+            transform: scale(var(--scale-factor));
+            transform-origin: top left;
+            width: calc(100% / var(--scale-factor));
+            height: calc(100vh / var(--scale-factor));
+            position: relative;
+            line-height: 1.6;
+            font-size: 14px;
+            font-weight: 400;
+        }
+
+        /* Scale compensation for mobile */
+        @@media (max-width: 768px) {
+            body {
+                transform: none;
+                width: 100%;
+                height: auto;
+                overflow-y: auto;
+                display: block;
+            }
+        }
+
+        /* Animations */
+        @@keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @@keyframes slideIn {
+            from {
+                transform: translateX(-20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* FIXED: Enhanced Modal Backdrop - Full Window Blur Effect */
+        .modal-backdrop {
+            backdrop-filter: blur(20px) !important;
+            -webkit-backdrop-filter: blur(20px) !important;
+            background-color: rgba(0, 0, 0, 0.25) !important;
+            opacity: 1 !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            z-index: 1040 !important;
+            transform: scale(calc(1 / var(--scale-factor))) !important;
+            transform-origin: top left !important;
+        }
+
+            .modal-backdrop.show {
+                opacity: 1 !important;
+            }
+
+        /* Custom profile modal backdrop - More visible blur */
+        #profileModal + .modal-backdrop {
+            backdrop-filter: blur(25px) !important;
+            -webkit-backdrop-filter: blur(25px) !important;
+            background-color: rgba(0, 0, 0, 0.3) !important;
+        }
+
+        /* Ensure modal content stays above backdrop */
+        .modal {
+            z-index: 1050 !important;
+            transform: scale(var(--inverse-scale)) !important;
+            transform-origin: center !important;
+        }
+
+        /* Session Timer - Professional */
+        .session-timer {
+            display: none;
+            position: fixed;
+            top: calc(20px * var(--inverse-scale));
+            right: calc(20px * var(--inverse-scale));
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            padding: 10px 16px;
+            box-shadow: var(--shadow-md);
+            transform: scale(var(--inverse-scale));
+            transform-origin: top right;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+        }
+
+        .session-timer-warning {
+            background: var(--warning-light);
+            border-color: var(--warning-primary);
+            animation: pulseWarning 1.5s infinite;
+        }
+
+        .session-timer-critical {
+            background: var(--danger-light);
+            border-color: var(--danger-primary);
+            animation: pulseCritical 1s infinite;
+        }
+
+        /* Sidebar - Professional Enterprise Style */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-primary);
+            padding: 28px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            min-height: calc(100vh / var(--scale-factor));
+            box-shadow: 2px 0 12px rgba(0, 0, 0, 0.02);
+            position: relative;
+            z-index: 100;
+        }
+
+            .sidebar::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: var(--accent-gradient);
+                border-radius: 0 0 4px 4px;
+            }
+
+            .sidebar .logo {
+                font-size: 22px;
+                font-weight: 700;
+                letter-spacing: -0.3px;
+                color: var(--text-primary);
+                padding-bottom: 16px;
+                border-bottom: 1px solid var(--border-primary);
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+        /* Company Logo Styling */
+        .company-logo-container {
+            margin: 8px 0 12px 0;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-primary);
+            text-align: center;
+        }
+
+        .company-logo {
+            max-width: 100%;
+            height: auto;
+            max-height: 60px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--accent-gradient);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+        }
+
+        .nav-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+        }
+
+            .nav-menu li a {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 12px 16px;
+                border-radius: var(--radius-md);
+                color: var(--text-secondary);
+                text-decoration: none;
+                font-weight: 500;
+                font-size: 14px;
+                transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                position: relative;
+                overflow: hidden;
+            }
+
+                .nav-menu li a:hover {
+                    background: var(--bg-hover);
+                    color: var(--accent-primary);
+                    transform: translateX(2px);
+                }
+
+                .nav-menu li a.active {
+                    background: var(--accent-gradient);
+                    color: white;
+                    font-weight: 600;
+                    box-shadow: var(--shadow-sm);
+                }
+
+                    .nav-menu li a.active::before {
+                        display: none;
+                    }
+
+                .nav-menu li a i {
+                    width: 20px;
+                    text-align: center;
+                    font-size: 15px;
+                }
+
+        /* User Widget - Professional with Enhanced Status Indicator - NOW NON-CLICKABLE */
+        .user-widget {
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-lg);
+            transition: all 0.3s ease;
+            border: 1px solid var(--border-primary);
+            position: relative;
+            overflow: hidden;
+            /* Removed cursor: pointer and hover effects */
+            cursor: default;
+        }
+
+            /* Remove all hover effects for non-clickable widget */
+            .user-widget:hover {
+                border-color: var(--border-primary);
+                background: var(--bg-tertiary);
+                transform: none;
+                box-shadow: none;
+            }
+
+        .user-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid white;
+            background: var(--accent-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            position: relative;
+            box-shadow: var(--shadow-sm);
+        }
+
+            .user-avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                border-radius: 10px;
+            }
+
+            /* Remove hover effects for avatar in non-clickable widget */
+            .user-avatar:hover {
+                border-color: white;
+                box-shadow: var(--shadow-sm);
+                transform: none;
+            }
+
+        .user-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .user-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-role {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            font-weight: 500;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 3px 10px;
+            border-radius: 20px;
+            display: inline-block;
+            border: 1px solid var(--border-primary);
+        }
+
+        /* Enhanced Status Indicator - More Visible */
+        .user-status {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--success-primary);
+            border: 3px solid var(--bg-tertiary);
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.3);
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            z-index: 10;
+            animation: pulseStatus 2s infinite;
+        }
+
+        @@keyframes pulseStatus {
+            0% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+                transform: scale(1);
+            }
+
+            50% {
+                box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+                transform: scale(1.05);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+                transform: scale(1);
+            }
+        }
+
+        /* Main Content Area */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 28px 32px;
+            gap: 28px;
+            overflow-y: auto;
+            min-height: 100vh;
+            background: var(--bg-primary);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+            .top-bar h1 {
+                font-size: 28px;
+                font-weight: 700;
+                letter-spacing: -0.5px;
+                color: var(--text-primary);
+                margin: 0;
+            }
+
+        /* Timer Elements */
+        .timer-icon {
+            font-size: 15px;
+            color: var(--accent-primary);
+        }
+
+        .session-timer-warning .timer-icon {
+            color: var(--warning-primary);
+        }
+
+        .session-timer-critical .timer-icon {
+            color: var(--danger-primary);
+        }
+
+        .timer-text {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .timer-countdown {
+            font-size: 14px;
+            font-weight: 700;
+            min-width: 42px;
+            text-align: center;
+            color: var(--text-primary);
+            font-feature-settings: "tnum";
+        }
+
+        @@keyframes pulseWarning {
+            0% {
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.2);
+            }
+
+            70% {
+                box-shadow: 0 0 0 6px rgba(245, 158, 11, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+            }
+        }
+
+        @@keyframes pulseCritical {
+            0% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.2);
+            }
+
+            70% {
+                box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        /* KPI Ribbon - Professional Cards */
+        .kpi-ribbon {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            padding: 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+        }
+
+            .kpi-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 4px;
+                height: 100%;
+                background: var(--accent-gradient);
+            }
+
+            .kpi-card:hover {
+                box-shadow: var(--shadow-md);
+                transform: translateY(-2px);
+                border-color: var(--border-accent);
+            }
+
+        .kpi-left .value {
+            font-size: 32px;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--text-primary);
+            font-feature-settings: "tnum";
+        }
+
+        .kpi-left .label {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            margin-top: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            font-weight: 600;
+        }
+
+        .kpi-right {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-hover));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* Filter Bar - Professional */
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+            padding: 20px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .search-box,
+        .filter-select {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            padding: 11px 16px;
+            color: var(--text-primary);
+            font-size: 14px;
+            min-width: 220px;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+            .search-box:focus,
+            .filter-select:focus {
+                outline: none;
+                border-color: var(--accent-primary);
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            }
+
+        /* Buttons - Professional */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 22px;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 14px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        .btn-primary {
+            background: var(--accent-gradient);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+
+            .btn-primary:hover {
+                transform: translateY(-1px);
+                box-shadow: var(--shadow-md);
+                background: linear-gradient(135deg, var(--accent-hover), #1E40AF);
+            }
+
+        .btn-logout {
+            background: transparent;
+            border: 1px solid var(--border-primary);
+            color: var(--text-secondary);
+            width: 100%;
+            text-align: left;
+            justify-content: flex-start;
+            padding: 12px 16px;
+            margin-top: 4px;
+        }
+
+            .btn-logout:hover {
+                background: var(--danger-light);
+                color: var(--danger-primary);
+                border-color: var(--danger-primary);
+            }
+
+        /* Tile Grid - Professional Cards */
+        .tile-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+            max-height: 65vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+            position: relative;
+            padding-right: 4px;
+        }
+
+        .crf-tile {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+            .crf-tile:hover {
+                box-shadow: var(--shadow-lg);
+                transform: translateY(-3px);
+                border-color: var(--border-accent);
+            }
+
+        .tile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .tile-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.4;
+        }
+
+        .tile-id {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            background: var(--bg-tertiary);
+            padding: 4px 10px;
+            border-radius: var(--radius-sm);
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-feature-settings: "tnum";
+        }
+
+        .tile-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--text-tertiary);
+        }
+
+        .tile-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: auto;
+            padding-top: 18px;
+            border-top: 1px solid var(--border-primary);
+        }
+
+        /* Status Badges - Professional */
+        .status-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            border: 1px solid;
+        }
+
+        .status-pending {
+            background: var(--warning-light);
+            color: var(--warning-primary);
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+
+        .status-approved {
+            background: var(--success-light);
+            color: var(--success-primary);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        .status-rejected {
+            background: var(--danger-light);
+            color: var(--danger-primary);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        .status-inprogress {
+            background: var(--info-light);
+            color: var(--info-primary);
+            border-color: rgba(14, 165, 233, 0.2);
+        }
+
+        .priority-high {
+            color: var(--danger-primary);
+            font-weight: 600;
+        }
+
+        .priority-medium {
+            color: var(--warning-primary);
+            font-weight: 600;
+        }
+
+        .priority-low {
+            color: var(--success-primary);
+            font-weight: 600;
+        }
+
+        /* Detail Pane */
+        .detail-pane {
+            width: 380px;
+            background: var(--bg-card);
+            border-left: 1px solid var(--border-primary);
+            padding: 24px;
+            display: none;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: var(--shadow-lg);
+            animation: slideIn 0.3s ease-out;
+        }
+
+            .detail-pane.active {
+                display: flex;
+            }
+
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+            .detail-header h2 {
+                font-size: 18px;
+                font-weight: 600;
+                color: var(--text-primary);
+            }
+
+        .detail-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+            .detail-section .label {
+                font-size: 12px;
+                color: var(--text-tertiary);
+                text-transform: uppercase;
+                letter-spacing: 0.8px;
+                font-weight: 600;
+            }
+
+            .detail-section .value {
+                font-size: 14px;
+                color: var(--text-primary);
+                font-weight: 500;
+            }
+
+        /* Steppers - Professional */
+        .mini-stepper {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            position: relative;
+            padding-left: 24px;
+        }
+
+            .mini-stepper::before {
+                content: "";
+                position: absolute;
+                left: 20px;
+                top: 0;
+                bottom: 0;
+                width: 2px;
+                background: var(--border-primary);
+                border-radius: 1px;
+            }
+
+        .mini-step {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            z-index: 2;
+        }
+
+        .mini-step-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-primary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: var(--text-tertiary);
+            transition: all 0.3s ease;
+        }
+
+        .mini-step.active .mini-step-icon {
+            border-color: var(--accent-primary);
+            background: var(--accent-gradient);
+            color: white;
+            box-shadow: var(--shadow-sm);
+            transform: scale(1.1);
+        }
+
+        .mini-step.completed .mini-step-icon {
+            border-color: var(--success-primary);
+            background: var(--success-primary);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* Card Styles */
+        .glass {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            padding: 22px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* Horizontal Stepper */
+        .horizontal-stepper {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            margin-bottom: 28px;
+            padding-top: 28px;
+        }
+
+            .horizontal-stepper::before {
+                content: "";
+                position: absolute;
+                top: 38px;
+                left: 0;
+                right: 0;
+                height: 2px;
+                background: var(--border-primary);
+                border-radius: 1px;
+            }
+
+        .horizontal-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            position: relative;
+            z-index: 2;
+        }
+
+        .horizontal-step-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-primary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: var(--text-tertiary);
+            transition: all 0.3s ease;
+        }
+
+        .horizontal-step.active .horizontal-step-icon {
+            border-color: var(--accent-primary);
+            background: var(--accent-gradient);
+            color: white;
+            box-shadow: var(--shadow-sm);
+            transform: scale(1.1);
+        }
+
+        .horizontal-step.completed .horizontal-step-icon {
+            border-color: var(--success-primary);
+            background: var(--success-primary);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* Comment Section */
+        .comment-section {
+            background: var(--bg-tertiary);
+            padding: 16px;
+            border-radius: var(--radius-lg);
+            margin-top: 16px;
+            border: 1px solid var(--border-primary);
+        }
+
+        .comment-item {
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+            .comment-item:last-child {
+                margin-bottom: 0;
+                padding-bottom: 0;
+                border-bottom: none;
+            }
+
+        .comment-meta {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* List Section */
+        .list-section {
+            margin-top: 16px;
+        }
+
+            .list-section ul {
+                list-style: none;
+                padding-left: 0;
+            }
+
+            .list-section li {
+                padding: 12px;
+                border-bottom: 1px solid var(--border-primary);
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                transition: background 0.2s ease;
+            }
+
+                .list-section li:hover {
+                    background: var(--bg-hover);
+                }
+
+        /* Mobile Responsive */
+        @@media(max-width: 768px) {
+            :root {
+                --scale-factor: 1;
+                --inverse-scale: 1;
+            }
+
+            body {
+                transform: none;
+                width: 100%;
+                height: auto;
+                min-height: 100vh;
+                overflow-y: auto;
+                display: block;
+            }
+
+            .sidebar {
+                width: 100%;
+                flex-direction: column;
+                padding: 20px;
+                min-height: auto;
+                gap: 20px;
+                border-right: none;
+                border-bottom: 1px solid var(--border-primary);
+            }
+
+            .company-logo {
+                max-height: 50px;
+            }
+
+            .main-content {
+                padding: 20px;
+                height: auto;
+                min-height: auto;
+            }
+
+            .tile-grid {
+                grid-template-columns: 1fr;
+                max-height: none;
+            }
+
+            .session-timer {
+                top: 16px;
+                right: 16px;
+                padding: 10px 14px;
+                transform: none;
+            }
+            /* Reset modal backdrop scaling on mobile */
+            .modal-backdrop {
+                transform: none !important;
+            }
+        }
+
+        /* Modal Styling */
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-xl);
+            position: relative;
+            z-index: 1060;
+        }
+
+        .modal-header {
+            border-bottom: 1px solid var(--border-primary);
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+            padding: 20px 24px;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .modal-footer {
+            border-top: 1px solid var(--border-primary);
+            background: var(--bg-tertiary);
+            border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+            padding: 16px 24px;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-accent);
+            border-radius: 4px;
+        }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: var(--text-tertiary);
+            }
+
+        /* Professional Profile Card */
+        .profile-id-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-xl);
+            border: 1px solid var(--border-primary);
+            box-shadow: var(--shadow-xl);
+            overflow: hidden;
+            width: 100%;
+            max-width: 460px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1060;
+        }
+
+        .profile-id-header {
+            background: var(--accent-gradient);
+            padding: 28px 32px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            position: relative;
+        }
+
+        .profile-id-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 16px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            background: white;
+            overflow: hidden;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .profile-id-basic {
+            flex: 1;
+            color: white;
+        }
+
+        .profile-id-name {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .profile-id-code {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 12px;
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+
+        .profile-id-role {
+            display: inline-block;
+            padding: 6px 16px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .profile-id-body {
+            padding: 28px 32px;
+            background: var(--bg-card);
+        }
+
+        .id-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .id-detail-item {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+            .id-detail-item:last-child {
+                border-bottom: none;
+            }
+
+        .id-detail-label {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            font-weight: 600;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .id-detail-value {
+            font-size: 14px;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        /* Loading States */
+        .loading-profile {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 48px;
+            gap: 16px;
+            min-height: 200px;
+        }
+
+        .loading-spinner-main {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(37, 99, 235, 0.1);
+            border-top: 3px solid var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @@keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Avatar Generator */
+        .avatar-generator {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            color: white;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        /* Form Controls */
+        .form-control, .form-select {
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            padding: 11px 16px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: var(--bg-secondary);
+            transition: all 0.3s ease;
+        }
+
+            .form-control:focus, .form-select:focus {
+                border-color: var(--accent-primary);
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+                outline: none;
+            }
+
+        /* Toast Notifications */
+        .toast-container {
+            z-index: 99999;
+        }
+
+        .toast {
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-primary);
+            box-shadow: var(--shadow-lg);
+            background: var(--bg-card) !important;
+            color: var(--text-primary) !important;
+        }
+
+        .toast-header {
+            border-bottom: 1px solid var(--border-primary);
+            background: var(--bg-tertiary);
+        }
+
+        /* Table Styling */
+        .table {
+            color: var(--text-primary);
+            border-color: var(--border-primary);
+        }
+
+            .table th {
+                font-weight: 600;
+                text-transform: uppercase;
+                font-size: 12px;
+                letter-spacing: 0.8px;
+                color: var(--text-tertiary);
+                background: var(--bg-tertiary);
+                border-color: var(--border-primary);
+                padding: 14px 16px;
+            }
+
+            .table td {
+                border-color: var(--border-primary);
+                padding: 16px;
+                vertical-align: middle;
+            }
+
+        .table-hover tbody tr:hover {
+            background-color: var(--bg-hover);
+        }
+
+        /* Alert Styling */
+        .alert {
+            border-radius: var(--radius-md);
+            border: 1px solid;
+            padding: 16px 20px;
+            font-size: 14px;
+        }
+
+        .alert-success {
+            background-color: var(--success-light);
+            border-color: rgba(16, 185, 129, 0.2);
+            color: #065F46;
+        }
+
+        .alert-warning {
+            background-color: var(--warning-light);
+            border-color: rgba(245, 158, 11, 0.2);
+            color: #92400E;
+        }
+
+        .alert-danger {
+            background-color: var(--danger-light);
+            border-color: rgba(239, 68, 68, 0.2);
+            color: #991B1B;
+        }
+
+        .alert-info {
+            background-color: var(--info-light);
+            border-color: rgba(14, 165, 233, 0.2);
+            color: #1E40AF;
+        }
+
+        /* Tooltip Styling */
+        .tooltip {
+            --bs-tooltip-bg: var(--text-primary);
+            --bs-tooltip-color: white;
+        }
+
+        /* Select2 Customization */
+        .select2-container--default .select2-selection--single {
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            height: 44px;
+            background: var(--bg-secondary);
+        }
+
+            .select2-container--default .select2-selection--single .select2-selection__rendered {
+                color: var(--text-primary);
+                line-height: 44px;
+                padding-left: 16px;
+            }
+
+        .select2-dropdown {
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            background: var(--bg-secondary);
+            box-shadow: var(--shadow-md);
+        }
+
+        /* Badge Styling */
+        .badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            border: 1px solid transparent;
+        }
+
+        /* Progress Bar */
+        .progress {
+            background-color: var(--border-primary);
+            border-radius: var(--radius-sm);
+            height: 8px;
+        }
+
+        .progress-bar {
+            background: var(--accent-gradient);
+            border-radius: var(--radius-sm);
+        }
+
+        /* Card Hover Effects */
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+            .card-hover:hover {
+                transform: translateY(-4px);
+                box-shadow: var(--shadow-lg);
+            }
+
+        /* Input Group */
+        .input-group-text {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            color: var(--text-tertiary);
+        }
+
+        /* Custom Checkbox & Radio */
+        .form-check-input:checked {
+            background-color: var(--accent-primary);
+            border-color: var(--accent-primary);
+        }
+
+        /* Pagination */
+        .pagination .page-link {
+            color: var(--text-secondary);
+            border: 1px solid var(--border-primary);
+            background: var(--bg-secondary);
+        }
+
+            .pagination .page-link:hover {
+                background: var(--bg-hover);
+                color: var(--accent-primary);
+                border-color: var(--border-accent);
+            }
+
+        .pagination .page-item.active .page-link {
+            background: var(--accent-gradient);
+            border-color: var(--accent-primary);
+            color: white;
+        }
+
+        /* Accordion */
+        .accordion-button {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-primary);
+        }
+
+            .accordion-button:not(.collapsed) {
+                background: var(--bg-secondary);
+                color: var(--accent-primary);
+            }
+
+        .accordion-body {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-top: none;
+        }
+    </style>
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        var user = await userManager.GetUserAsync(User);
+        var roles = await userManager.GetRolesAsync(user!);
+        // Determine the correct dashboard based on user role
+        string dashboardAction = "UserDashboard"; // Default
+        if (roles.Contains("ADMIN"))
+        {
+            dashboardAction = "AdminDashboard";
+        }
+        else if (roles.Contains("CTO"))
+        {
+            dashboardAction = "CtoDashboard";
+        }
+        else if (roles.Contains("TEAMLEAD"))
+        {
+            dashboardAction = "TeamLeadDashboard";
+        }
+        else if (roles.Contains("DEVELOPER"))
+        {
+            dashboardAction = "DeveloperDashboard";
+        }
+        else if (roles.Contains("TESTER"))
+        {
+            dashboardAction = "TesterDashboard";
+        }
+        else if (roles.Contains("DEPARTMENTHEAD"))
+        {
+            dashboardAction = "DeptHeadDashboard";
+        }
+        <aside class="sidebar">
+
+            <!-- Company Logo Container -->
+            <div class="company-logo-container">
+                <img src="~/logo.jpg" class="company-logo" alt="Manappuram Finance Ltd.">
+            </div>
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-layer-group"></i>
+                </div>
+                CRF Management
+            </div>
+
+           @*  <!-- Company Logo Container -->
+            <div class="company-logo-container">
+                <img src="~/logo.jpg" class="company-logo" alt="Manappuram Finance Ltd.">
+            </div> *@
+
+            <nav>
+                <ul class="nav-menu">
+                    <!-- Dynamic Dashboard Link -->
+                    <li><a asp-controller="CRF" asp-action="@dashboardAction" id="dashboardLink"><i class="fas fa-th-large"></i> Dashboard</a></li>
+
+                    <!-- Hide Create CRF and My Drafts for ADMIN and CTO roles -->
+                    @if (!roles.Contains("ADMIN") && !roles.Contains("CTO"))
+                    {
+                        <li><a asp-controller="CRF" asp-action="Create" id="createLink"><i class="fas fa-plus-circle"></i> Create CRF</a></li>
+                        <li><a asp-controller="CRF" asp-action="MyDrafts" id="draftsLink"><i class="fas fa-file-alt"></i> My Drafts</a></li>
+                    }
+
+                    <li>
+                        <a asp-controller="CRF" asp-action="Report" id="reportsLink">
+                            <i class="fas fa-chart-bar"></i> Reports
+                        </a>
+                    </li>
+
+                    <!-- Enhanced Role Management Link for Admin -->
+                    @if (User.IsInRole("ADMIN"))
+                    {
+                        <li>
+                            <a asp-controller="Admin" asp-action="Index" id="adminLink">
+                                <i class="fas fa-user-cog"></i> Role Management
+                            </a>
+                        </li>
+                    }
+
+                    <li>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-logout">
+                                <i class="fas fa-sign-out-alt me-1"></i>Logout
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </nav>
+            <!-- Enhanced User Widget - NOW NON-CLICKABLE -->
+            <div class="user-widget">
+                <div class="user-avatar" id="userAvatarWidget">
+                    <!-- Avatar will be loaded by JavaScript -->
+                    <i class="fas fa-user text-white"></i>
+                </div>
+                <div class="user-info">
+                    <div class="user-name" id="userNameWidget">@user?.EmpName</div>
+                    <div class="user-role" id="userRoleWidget">@string.Join(", ", roles)</div>
+                </div>
+                <div class="user-status"></div>
+            </div>
+        </aside>
+        <!-- Session Timer - Professional -->
+        <div class="session-timer" id="sessionTimer">
+            <div class="timer-icon">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="timer-text">Session expires in:</div>
+            <div class="timer-countdown" id="sessionCountdown">30:00</div>
+        </div>
+    }
+    <section class="main-content">
+        @RenderBody()
+    </section>
+    <aside class="detail-pane" id="detailPane">
+        <div class="detail-header">
+            <h2>CRF Details</h2>
+            <button class="btn btn-details" onclick="closeDetail()"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="detailContent"></div>
+    </aside>
+    <!-- Full Detail Modal -->
+    <div class="modal fade" id="fullDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">CRF Full Details</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="fullDetailContent">
+                    <div class="text-center p-4">
+                        <i class="fas fa-spinner fa-spin fa-2x"></i> Loading CRF Details...
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Professional Profile Modal -->
+    <div class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background:transparent;border:none;">
+                <div class="profile-id-card" id="profileModalBody">
+                    <!-- Profile content will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Session Timeout Warning Modal -->
+    <div class="modal fade" id="sessionTimeoutModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-color: var(--warning-primary);">
+                <div class="modal-header" style="border-bottom-color: var(--warning-primary);">
+                    <h5 class="modal-title"><i class="fas fa-clock text-warning me-2"></i> Session Timeout Warning</h5>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-hourglass-half fa-3x text-warning mb-3"></i>
+                        <h4 class="mb-3">Your session is about to expire!</h4>
+                        <p class="text-muted">You will be automatically logged out in <span id="modalCountdown" class="fw-bold text-warning">02:00</span> minutes.</p>
+                        <p class="text-muted small">Click "Continue Session" to stay logged in.</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" onclick="logoutNow()">
+                        <i class="fas fa-sign-out-alt"></i> Logout Now
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="continueSession()">
+                        <i class="fas fa-sync-alt"></i> Continue Session
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script>
+        // Global variables
+        let sessionCheckInterval = null;
+        let countdownInterval = null;
+        let sessionTimeoutModalShown = false;
+        let sessionWarningTimeout = null;
+        let currentRemainingSeconds = 1800;
+        const TOTAL_SESSION_MINUTES = 30;
+        const TOTAL_SESSION_SECONDS = TOTAL_SESSION_MINUTES * 60;
+        const TIMER_SHOW_DELAY_SECONDS = 5 * 60;
+        const WARNING_TIME_SECONDS = 2 * 60;
+        const TIMER_STARTS_AT_SECONDS = 25 * 60;
+
+        // Function to get base path for URLs (for production subdirectory support)
+        function getBaseUrl(path) {
+            // Check if we're running in a subdirectory in production
+            const basePath = '@Context.Request.PathBase';
+            if (basePath && basePath !== '/') {
+                // Ensure path starts with / and basePath doesn't end with /
+                const normalizedBase = basePath.endsWith('/') ? basePath.slice(0, -1) : basePath;
+                const normalizedPath = path.startsWith('/') ? path : '/' + path;
+                return normalizedBase + normalizedPath;
+            }
+            return path.startsWith('/') ? path : '/' + path;
+        }
+
+        // Initialize user widget and session monitoring
+        document.addEventListener("DOMContentLoaded", async () => {
+            await loadCurrentUserWidget();
+            initializeClickableUsers();
+            // Set active page in sidebar
+            setActiveSidebarLink();
+            // Only start session monitoring if user is authenticated
+            if ('@User.Identity?.IsAuthenticated' === 'True') {
+                initializeSessionManagement();
+                setupActivityTracking();
+                // Initial activity recording
+                await recordActivity();
+            }
+        });
+
+        // Function to set active sidebar link based on current URL
+        function setActiveSidebarLink() {
+            const currentPath = window.location.pathname.toLowerCase();
+            const links = document.querySelectorAll('.nav-menu a');
+
+            links.forEach(link => {
+                link.classList.remove('active');
+
+                const href = link.getAttribute('href')?.toLowerCase();
+                if (href) {
+                    // Check if current path contains the href or vice versa
+                    if (currentPath.includes(href) || href.includes(currentPath)) {
+                        link.classList.add('active');
+                    }
+                }
+            });
+        }
+
+        // Load current user widget data
+        async function loadCurrentUserWidget() {
+            try {
+                const response = await fetch(getBaseUrl('Profile/GetCurrentUserProfile'));
+                const data = await response.json();
+                if (data.success) {
+                    // Update user widget
+                    const avatarWidget = document.getElementById('userAvatarWidget');
+                    const userName = data.empName || 'User';
+                    const userEmail = data.email || '';
+
+                    // Always generate professional avatar (no profile picture upload)
+                    generateProfessionalAvatar(avatarWidget, userName, userEmail);
+
+                    document.getElementById('userNameWidget').textContent = userName;
+                    document.getElementById('userRoleWidget').textContent = data.roleDisplay || 'User';
+                }
+            } catch (error) {
+                console.error('Error loading user widget:', error);
+            }
+        }
+
+        // Generate professional avatar for users without profile picture
+        function generateProfessionalAvatar(element, userName, userEmail) {
+            // Clear any existing content
+            element.innerHTML = '';
+
+            // Generate initials from name
+            const initials = getInitials(userName);
+            const colors = [
+                'linear-gradient(135deg, #2563EB, #1D4ED8)',
+                'linear-gradient(135deg, #059669, #047857)',
+                'linear-gradient(135deg, #DC2626, #B91C1C)',
+                'linear-gradient(135deg, #7C3AED, #5B21B6)',
+                'linear-gradient(135deg, #0F766E, #115E59)',
+                'linear-gradient(135deg, #EA580C, #C2410C)',
+                'linear-gradient(135deg, #DB2777, #BE185D)',
+                'linear-gradient(135deg, #4F46E5, #3730A3)'
+            ];
+
+            // Use email hash or name hash to get consistent color for user
+            const hash = stringToHash(userEmail || userName);
+            const colorIndex = hash % colors.length;
+
+            // Create avatar container
+            const avatarContainer = document.createElement('div');
+            avatarContainer.className = 'avatar-generator';
+            avatarContainer.style.background = colors[colorIndex];
+
+            // Add initials
+            const initialsElement = document.createElement('div');
+            initialsElement.className = 'avatar-initials';
+            initialsElement.textContent = initials;
+
+            avatarContainer.appendChild(initialsElement);
+            element.appendChild(avatarContainer);
+        }
+
+        // Get initials from name
+        function getInitials(name) {
+            if (!name) return 'U';
+
+            const parts = name.trim().split(' ');
+            if (parts.length === 1) {
+                return parts[0].charAt(0).toUpperCase();
+            } else {
+                return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+            }
+        }
+
+        // Simple string hash function
+        function stringToHash(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash; // Convert to 32bit integer
+            }
+            return Math.abs(hash);
+        }
+
+        // Initialize session management
+        function initializeSessionManagement() {
+            // Initial session check
+            checkSessionStatus();
+
+            // Start checking session status every 30 seconds
+            sessionCheckInterval = setInterval(checkSessionStatus, 30000);
+
+            // Start countdown timer (every second)
+            startCountdown();
+        }
+
+        // Start countdown timer
+        function startCountdown() {
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+            countdownInterval = setInterval(updateCountdownDisplay, 1000);
+        }
+
+        // Check session status from server
+        async function checkSessionStatus() {
+            try {
+                const response = await fetch(getBaseUrl('CRF/GetSessionStatus'), {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success) {
+                        currentRemainingSeconds = data.remainingSeconds;
+                        const shouldShowTimer = data.shouldShowTimer;
+
+                        // Update timer display based on status
+                        updateTimerVisibility(shouldShowTimer);
+
+                        // Check if session expired
+                        if (currentRemainingSeconds <= 0) {
+                            handleSessionExpired();
+                            return;
+                        }
+
+                        // Show warning modal when 2 minutes left
+                        if (currentRemainingSeconds <= WARNING_TIME_SECONDS && !sessionTimeoutModalShown) {
+                            showSessionTimeoutWarning();
+                        }
+                    }
+                } else {
+                    console.warn('Failed to check session status:', response.status);
+                }
+            } catch (error) {
+                console.warn('Error checking session status:', error);
+            }
+        }
+
+        // Update countdown display every second
+        function updateCountdownDisplay() {
+            const timerElement = document.getElementById('sessionTimer');
+            const countdownElement = document.getElementById('sessionCountdown');
+            const modalCountdown = document.getElementById('modalCountdown');
+
+            if (!timerElement || !countdownElement) return;
+
+            // Only update if timer is visible
+            if (timerElement.style.display !== 'flex' && timerElement.style.display !== '') {
+                return;
+            }
+
+            // Decrement seconds
+            if (currentRemainingSeconds > 0) {
+                currentRemainingSeconds--;
+                // Calculate minutes and seconds
+                const minutes = Math.floor(currentRemainingSeconds / 60);
+                const seconds = currentRemainingSeconds % 60;
+                // Format countdown text
+                const countdownText = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                // Update display
+                countdownElement.textContent = countdownText;
+                // Update modal countdown if shown
+                if (modalCountdown && sessionTimeoutModalShown) {
+                    modalCountdown.textContent = countdownText;
+                }
+                // Update visual state
+                updateTimerVisualState();
+                // Show warning modal when 2 minutes left
+                if (currentRemainingSeconds <= WARNING_TIME_SECONDS && !sessionTimeoutModalShown) {
+                    showSessionTimeoutWarning();
+                }
+                // Handle session expiration
+                if (currentRemainingSeconds <= 0) {
+                    handleSessionExpired();
+                }
+            }
+        }
+
+        // Update timer visibility
+        function updateTimerVisibility(shouldShowTimer) {
+            const timerElement = document.getElementById('sessionTimer');
+            const countdownElement = document.getElementById('sessionCountdown');
+            if (!timerElement || !countdownElement) return;
+
+            if (shouldShowTimer) {
+                // Timer should be shown - make it visible
+                timerElement.style.display = 'flex';
+                // When timer first appears, set it to 25 minutes
+                if (currentRemainingSeconds > TIMER_STARTS_AT_SECONDS) {
+                    currentRemainingSeconds = TIMER_STARTS_AT_SECONDS;
+                }
+                // Update display
+                const minutes = Math.floor(currentRemainingSeconds / 60);
+                const seconds = currentRemainingSeconds % 60;
+                countdownElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                // Update visual state
+                updateTimerVisualState();
+            } else {
+                // Timer should be hidden
+                timerElement.style.display = 'none';
+            }
+        }
+
+        // Update timer visual state
+        function updateTimerVisualState() {
+            const timerElement = document.getElementById('sessionTimer');
+            if (!timerElement) return;
+
+            // Remove all state classes
+            timerElement.classList.remove('session-timer-warning', 'session-timer-critical');
+            const remainingMinutes = currentRemainingSeconds / 60;
+
+            if (remainingMinutes <= 2) {
+                // Critical: Less than 2 minutes
+                timerElement.classList.add('session-timer-critical');
+            } else if (remainingMinutes <= 5) {
+                // Warning: Less than 5 minutes
+                timerElement.classList.add('session-timer-warning');
+            }
+        }
+
+        // Set up activity tracking
+        function setupActivityTracking() {
+            // Track page interactions
+            const activityEvents = ['click', 'mousedown', 'keydown', 'scroll', 'mousemove'];
+            activityEvents.forEach(event => {
+                document.addEventListener(event, async (e) => {
+                    // Don't track timer clicks or modal interactions
+                    if (e.target.closest('#sessionTimer') ||
+                        e.target.closest('#sessionTimeoutModal') ||
+                        e.target.closest('#profileModal')) {
+                        return;
+                    }
+                    // Reset session timer on activity
+                    await recordActivity();
+                }, { capture: true });
+            });
+
+            // Track form submissions
+            document.addEventListener('submit', recordActivity);
+        }
+
+        // Record user activity
+        async function recordActivity() {
+            try {
+                // Send activity heartbeat to server
+                const response = await fetch(getBaseUrl('CRF/ActivityHeartbeat'), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': getAntiForgeryToken(),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                });
+
+                if (response.ok) {
+                    // Get updated session status
+                    await checkSessionStatus();
+                    return true;
+                }
+                return false;
+            } catch (error) {
+                console.warn('Error recording activity:', error);
+                return false;
+            }
+        }
+
+        // Get anti-forgery token
+        function getAntiForgeryToken() {
+            // Try multiple selectors for the token
+            const selectors = [
+                'input[name="__RequestVerificationToken"]',
+                '[name="__RequestVerificationToken"]',
+                'input[type="hidden"][name*="RequestVerificationToken"]'
+            ];
+
+            for (const selector of selectors) {
+                const tokenElement = document.querySelector(selector);
+                if (tokenElement && tokenElement.value) {
+                    return tokenElement.value;
+                }
+            }
+
+            // If not found in DOM, check meta tags
+            const metaToken = document.querySelector('meta[name="__RequestVerificationToken"]');
+            if (metaToken) {
+                return metaToken.getAttribute('content');
+            }
+
+            console.warn('Anti-forgery token not found');
+            return '';
+        }
+
+        // Show session timeout warning modal
+        function showSessionTimeoutWarning() {
+            if (sessionTimeoutModalShown) return;
+            sessionTimeoutModalShown = true;
+            const modalElement = document.getElementById('sessionTimeoutModal');
+            if (!modalElement) return;
+
+            const modal = new bootstrap.Modal(modalElement);
+
+            // Update modal countdown
+            const modalCountdown = document.getElementById('modalCountdown');
+            if (modalCountdown) {
+                const minutes = Math.floor(currentRemainingSeconds / 60);
+                const seconds = currentRemainingSeconds % 60;
+                modalCountdown.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+
+            modal.show();
+
+            // Auto-hide modal and logout when time is up
+            clearTimeout(sessionWarningTimeout);
+            sessionWarningTimeout = setTimeout(() => {
+                const currentModal = bootstrap.Modal.getInstance(modalElement);
+                if (currentModal) currentModal.hide();
+                logoutNow();
+            }, currentRemainingSeconds * 1000);
+        }
+
+        // Continue session
+        async function continueSession() {
+            try {
+                const response = await fetch(getBaseUrl('CRF/ResetSessionTimer'), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': getAntiForgeryToken(),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success) {
+                        // Hide modal
+                        sessionTimeoutModalShown = false;
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('sessionTimeoutModal'));
+                        if (modal) modal.hide();
+
+                        // Clear warning timeout
+                        clearTimeout(sessionWarningTimeout);
+
+                        // Get updated status from server
+                        await checkSessionStatus();
+
+                        // Show success notification
+                        showToast('Session Extended', 'Your session has been extended for 30 minutes.', 'success');
+                    }
+                }
+            } catch (error) {
+                console.error('Error continuing session:', error);
+                showToast('Error', 'Failed to extend session.', 'danger');
+            }
+        }
+
+        // Logout immediately
+        function logoutNow() {
+            // Submit logout form
+            const logoutForm = document.querySelector('form[action*="Logout"]');
+            if (logoutForm) {
+                // Add timeout parameter
+                const timeoutInput = document.createElement('input');
+                timeoutInput.type = 'hidden';
+                timeoutInput.name = 'timeout';
+                timeoutInput.value = 'true';
+                logoutForm.appendChild(timeoutInput);
+                logoutForm.submit();
+            } else {
+                // Fallback: redirect to logout
+                window.location.href = getBaseUrl('Account/Logout?timeout=true');
+            }
+        }
+
+        // Handle session expired
+        function handleSessionExpired() {
+            // Clear intervals
+            if (sessionCheckInterval) clearInterval(sessionCheckInterval);
+            if (countdownInterval) clearInterval(countdownInterval);
+            if (sessionWarningTimeout) clearTimeout(sessionWarningTimeout);
+
+            // Show expired message
+            showToast('Session Expired', 'Your session has expired. Please log in again.', 'warning', true);
+
+            // Redirect to login after delay
+            setTimeout(() => {
+                logoutNow();
+            }, 3000);
+        }
+
+        // Show toast notification
+        function showToast(title, message, type, autoRedirect = false) {
+            // Create toast container if it doesn't exist
+            let toastContainer = document.getElementById('toastContainer');
+            if (!toastContainer) {
+                toastContainer = document.createElement('div');
+                toastContainer.id = 'toastContainer';
+                toastContainer.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+                toastContainer.style.zIndex = '99999';
+                document.body.appendChild(toastContainer);
+            }
+
+            const toastId = 'toast-' + Date.now();
+            const toastHtml = `
+                    <div id="${toastId}" class="toast align-items-center text-bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="d-flex">
+                            <div class="toast-body">
+                                <strong>${title}</strong><br>${message}
+                            </div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                    </div>
+                `;
+
+            toastContainer.insertAdjacentHTML('beforeend', toastHtml);
+            const toastElement = document.getElementById(toastId);
+            const toast = new bootstrap.Toast(toastElement, {
+                autohide: !autoRedirect,
+                delay: autoRedirect ? 5000 : 3000
+            });
+            toast.show();
+
+            toastElement.addEventListener('hidden.bs.toast', () => {
+                toastElement.remove();
+            });
+        }
+
+        // Initialize clickable users throughout the application
+        function initializeClickableUsers() {
+            document.addEventListener('click', function (e) {
+                const clickableUser = e.target.closest('.clickable-user');
+                if (clickableUser) {
+                    const empCode = clickableUser.getAttribute('data-empcode');
+                    if (empCode && empCode !== 'null' && empCode !== '') {
+                        // Profile card functionality disabled
+                        console.log('Profile card functionality is disabled');
+                    }
+                }
+            });
+        }
+
+        // Existing functions for CRF details
+        function closeDetail() {
+            document.getElementById('detailPane').classList.remove('active');
+        }
+
+        async function openFullDetail(id) {
+            const modalElement = document.getElementById('fullDetailModal');
+            const content = document.getElementById('fullDetailContent');
+            if (!modalElement || !content) {
+                console.error('Modal or content element not found');
+                alert('Error: Modal structure is missing. Please check the page setup.');
+                return;
+            }
+
+            const modal = new bootstrap.Modal(modalElement, {
+                backdrop: 'static',
+                keyboard: false
+            });
+
+            content.innerHTML = '<div class="text-center p-4"><i class="fas fa-spinner fa-spin fa-2x"></i> Loading CRF Details...</div>';
+            modal.show();
+
+            try {
+                console.log(`Fetching full details for CRF ID: ${id}`);
+                const response = await fetch(getBaseUrl(`CRF/DetailsPartial?id=${id}&pane=false`), {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'text/html',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                console.log(`Response status: ${response.status}, statusText: ${response.statusText}`);
+                if (!response.ok) {
+                    let errorMessage;
+                    switch (response.status) {
+                        case 401:
+                            errorMessage = 'Unauthorized: Please log in again.';
+                            break;
+                        case 403:
+                            errorMessage = 'Forbidden: You do not have permission to view this CRF.';
+                            break;
+                        case 404:
+                            errorMessage = 'CRF not found.';
+                            break;
+                        case 500:
+                            errorMessage = 'Server error: Please try again later.';
+                            break;
+                        default:
+                            errorMessage = `Error: ${response.status} ${response.statusText}`;
+                    }
+                    throw new Error(errorMessage);
+                }
+
+                const html = await response.text();
+                console.log('Received HTML length:', html.length);
+
+                if (!html || html.trim() === '') {
+                    throw new Error('Empty response received from server');
+                }
+
+                content.innerHTML = html;
+
+                if (!content.querySelector('.full-detail-content')) {
+                    console.warn('Response HTML does not contain .full-detail-content');
+                    content.innerHTML = '<div class="alert alert-warning m-4">Warning: Received content is not in the expected format.</div>';
+                } else {
+                    console.log('Full detail content injected successfully');
+                }
+            } catch (err) {
+                console.error('Error in openFullDetail:', err);
+                content.innerHTML = `<div class="alert alert-danger m-4">Failed to load CRF details: ${err.message}</div>`;
+            }
+        }
+
+        async function openDetail(id) {
+            const pane = document.getElementById('detailPane');
+            const content = document.getElementById('detailContent');
+            content.innerHTML = '<div class="text-center p-4"><i class="fas fa-spinner fa-spin fa-2x"></i> Loading...</div>';
+            pane.classList.add('active');
+
+            try {
+                const res = await fetch(getBaseUrl(`CRF/DetailsPartial?id=${id}&pane=true`), {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'text/html',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                content.innerHTML = await res.text();
+            } catch (err) {
+                console.error(err);
+                content.innerHTML = `<div class="alert alert-danger m-4">Failed to load details: ${err.message}</div>`;
+            }
+        }
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

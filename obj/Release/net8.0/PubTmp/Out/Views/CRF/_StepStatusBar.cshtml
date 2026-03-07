@@ -1,0 +1,40 @@
+﻿@model CRFTracker.Models.CRF
+@{
+    var steps = new List<string> { "Draft", "Pending", "Recommended", "Approved", "Development Started", "Development Completed", "Bugs Found", "Bugs Fixed", "UAT Pending", "UAT Completed", "Ready to Release", "Live and Closed" };
+    var isRejected = Model.Status?.Name == "Rejected";
+    var isReturned = Model.Status?.Name == "Returned";
+    var currentStep = isRejected ? "Rejected" : isReturned ? "Returned" : Model.Status?.Name;
+    var currentIndex = steps.IndexOf(currentStep ?? "Draft");
+    var progress = isRejected || isReturned ? 100 : currentIndex >= 0 ? (currentIndex + 1) * (100.0 / steps.Count) : 0;
+    var stepWidth = 100.0 / steps.Count;
+}
+<div class="progress" style="height: 30px;">
+    @foreach (var step in steps)
+    {
+        var isActive = step == currentStep;
+        var isCompleted = steps.IndexOf(step) < currentIndex && !isRejected && !isReturned;
+        var isSpecial = (step == "Rejected" && isRejected) || (step == "Returned" && isReturned);
+        <div class="progress-bar @(isActive || isCompleted ? "bg-success" : isSpecial ? (isRejected ? "bg-danger" : "bg-warning") : "")"
+             role="progressbar"
+             style="width: @stepWidth%;"
+             aria-valuenow="@progress"
+             aria-valuemin="0"
+             aria-valuemax="100">
+            @step
+        </div>
+    }
+</div>
+<div class="mt-2">
+    @if (isRejected)
+    {
+        <p class="text-danger">CRF was rejected.</p>
+    }
+    else if (isReturned)
+    {
+        <p class="text-warning">CRF was returned for clarification.</p>
+    }
+    else
+    {
+        <p>Current Stage: @currentStep</p>
+    }
+</div>

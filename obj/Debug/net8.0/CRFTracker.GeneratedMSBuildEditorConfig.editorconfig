@@ -1,0 +1,139 @@
+is_global = true
+build_property.TargetFramework = net8.0
+build_property.TargetPlatformMinVersion = 
+build_property.UsingMicrosoftNETSdkWeb = true
+build_property.ProjectTypeGuids = 
+build_property.InvariantGlobalization = false
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property.RootNamespace = CRFTracker
+build_property.RootNamespace = CRFTracker
+build_property.ProjectDir = D:\CRF\crftracker_projects\CRFTESTINGDB\CRFTracker\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 
+build_property.RazorLangVersion = 8.0
+build_property.SupportLocalizedComponentNames = 
+build_property.GenerateRazorMetadataSourceChecksumAttributes = true
+build_property.MSBuildProjectDirectory = D:\CRF\crftracker_projects\CRFTESTINGDB\CRFTracker
+build_property._RazorSourceGeneratorDebug = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/Account/AutoLogout.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxBdXRvTG9nb3V0LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/Account/Login.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxMb2dpbi5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/Admin/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWRtaW5cSW5kZXguY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/AdminDashboard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXEFkbWluRGFzaGJvYXJkLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/Create.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXENyZWF0ZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/CtoDashboard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXEN0b0Rhc2hib2FyZC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/DeptHeadDashboard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXERlcHRIZWFkRGFzaGJvYXJkLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/Details.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXERldGFpbHMuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/DetailsPartial.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXERldGFpbHNQYXJ0aWFsLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/DeveloperDashboard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXERldmVsb3BlckRhc2hib2FyZC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/Edit.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXEVkaXQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/MyDrafts.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXE15RHJhZnRzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/Report.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXFJlcG9ydC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/TeamLeadDashboard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXFRlYW1MZWFkRGFzaGJvYXJkLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/TesterBugReport.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXFRlc3RlckJ1Z1JlcG9ydC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/TesterDashboard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXFRlc3RlckRhc2hib2FyZC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/UserDashboard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXFVzZXJEYXNoYm9hcmQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/_BugReports.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXF9CdWdSZXBvcnRzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/_FixBugs.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXF9GaXhCdWdzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/CRF/_StepStatusBar.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ1JGXF9TdGVwU3RhdHVzQmFyLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/Home/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/Home/Privacy.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxQcml2YWN5LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/Shared/Error.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXEVycm9yLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/Shared/_LoginPartial.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9Mb2dpblBhcnRpYWwuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/Shared/_ProfileCard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9Qcm9maWxlQ2FyZC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/Shared/_ValidationScriptsPartial.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9WYWxpZGF0aW9uU2NyaXB0c1BhcnRpYWwuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/_ViewImports.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdJbXBvcnRzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/_ViewStart.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdTdGFydC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CRF/crftracker_projects/CRFTESTINGDB/CRFTracker/Views/Shared/_Layout.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9MYXlvdXQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = b-ribgelr2tb

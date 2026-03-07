@@ -1,0 +1,3434 @@
+﻿@model List<CRFTracker.Models.TeamLeadTesterCombinedViewModel>
+@{
+    ViewData["Title"] = "Team Lead Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var currentUserIsTester = ViewBag.CurrentUserIsTester != null ? (bool)ViewBag.CurrentUserIsTester : false;
+    var currentUserHasMultipleRoles = ViewBag.CurrentUserHasMultipleRoles != null ? (bool)ViewBag.CurrentUserHasMultipleRoles : false;
+    var currentUserIsTeamLead = ViewBag.CurrentUserIsTeamLead != null ? (bool)ViewBag.CurrentUserIsTeamLead : false;
+    var currentEmpCode = ViewBag.CurrentEmpCode;
+    var testerAssignments = ViewBag.TesterAssignments as List<CRFTracker.Models.TesterAssignment> ?? new List<CRFTracker.Models.TesterAssignment>();
+    var testerCrfBugCounts = ViewBag.TesterCrfBugCounts as Dictionary<int, int> ?? new Dictionary<int, int>();
+}
+
+@section Styles {
+    <style>
+        /* Team Lead Dashboard - Professional Clean Theme */
+        .team-lead-dashboard-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+            height: 100%;
+            min-height: 0;
+            overflow-y: auto;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        /* Top Bar - Clean Professional */
+        .team-lead-dashboard-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 0;
+            border-bottom: 1px solid #e5e7eb;
+            flex-shrink: 0;
+        }
+
+            .team-lead-dashboard-topbar h1 {
+                font-size: 26px;
+                font-weight: 700;
+                color: #111827;
+                margin: 0;
+                letter-spacing: -0.3px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+
+                .team-lead-dashboard-topbar h1 i {
+                    color: #2563EB;
+                    font-size: 24px;
+                }
+
+        /* Filter Bar - Clean */
+        .team-lead-dashboard-filter-bar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .team-lead-dashboard-search-box,
+        .team-lead-dashboard-filter-select {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 11px 16px;
+            color: #111827;
+            font-size: 14px;
+            min-width: 200px;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+            height: 44px;
+        }
+
+            .team-lead-dashboard-search-box::placeholder {
+                color: #9ca3af;
+            }
+
+            .team-lead-dashboard-search-box:focus,
+            .team-lead-dashboard-filter-select:focus {
+                outline: none;
+                border-color: #2563EB;
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            }
+
+        /* MODERN TOAST NOTIFICATIONS - Clean */
+        .team-lead-toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1056;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 400px;
+        }
+
+        .team-lead-toast {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 0;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            animation: toastSlideIn 0.3s ease-out;
+            overflow: hidden;
+            min-width: 320px;
+            border-left: 4px solid;
+            opacity: 1;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+            .team-lead-toast.hiding {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+
+        .team-lead-toast-header {
+            display: flex;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid #f3f4f6;
+            background: white;
+        }
+
+        .team-lead-toast-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+
+        .team-lead-toast-success .team-lead-toast-icon {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(16, 185, 129, 0.1));
+            color: #10B981;
+        }
+
+        .team-lead-toast-error .team-lead-toast-icon {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(239, 68, 68, 0.1));
+            color: #EF4444;
+        }
+
+        .team-lead-toast-warning .team-lead-toast-icon {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(245, 158, 11, 0.1));
+            color: #F59E0B;
+        }
+
+        .team-lead-toast-info .team-lead-toast-icon {
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.15), rgba(37, 99, 235, 0.1));
+            color: #2563EB;
+        }
+
+        .team-lead-toast-title {
+            font-weight: 600;
+            font-size: 14px;
+            color: #111827;
+            margin: 0;
+            flex: 1;
+        }
+
+        .team-lead-toast-close {
+            background: none;
+            border: none;
+            color: #9ca3af;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+            .team-lead-toast-close:hover {
+                background: #f3f4f6;
+                color: #374151;
+            }
+
+        .team-lead-toast-body {
+            padding: 16px 20px;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #4b5563;
+            background: white;
+        }
+
+        .team-lead-toast-success {
+            border-left-color: #10B981;
+        }
+
+        .team-lead-toast-error {
+            border-left-color: #EF4444;
+        }
+
+        .team-lead-toast-warning {
+            border-left-color: #F59E0B;
+        }
+
+        .team-lead-toast-info {
+            border-left-color: #2563EB;
+        }
+
+        .team-lead-toast-progress {
+            height: 3px;
+            background: linear-gradient(90deg, #2563EB, #2563EB);
+            width: 100%;
+            animation: toastProgress 2s linear forwards;
+        }
+
+        /* Tile Grid - Professional Cards - FIXED HEIGHT AND LAYOUT */
+        .team-lead-dashboard-tile-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            gap: 24px;
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 4px 4px 24px 0;
+            align-content: start;
+        }
+
+            /* Custom scrollbar for tile grid */
+            .team-lead-dashboard-tile-grid::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            .team-lead-dashboard-tile-grid::-webkit-scrollbar-track {
+                background: #f3f4f6;
+                border-radius: 3px;
+            }
+
+            .team-lead-dashboard-tile-grid::-webkit-scrollbar-thumb {
+                background: #d1d5db;
+                border-radius: 3px;
+            }
+
+                .team-lead-dashboard-tile-grid::-webkit-scrollbar-thumb:hover {
+                    background: #9ca3af;
+                }
+
+        /* ENHANCED: CRF Tile with better height and button layout */
+        .team-lead-dashboard-crf-tile {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            animation: fadeIn 0.5s ease-out;
+            min-height: 340px;
+            height: auto;
+            max-height: none;
+            overflow: visible;
+            position: relative;
+        }
+
+            .team-lead-dashboard-crf-tile:hover {
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+                transform: translateY(-2px);
+                border-color: #d1d5db;
+            }
+
+            .team-lead-dashboard-crf-tile.active {
+                border-color: #2563EB;
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            }
+
+        /* Historical CRF styling */
+        .team-lead-historical-crf {
+            opacity: 0.9;
+            background: linear-gradient(135deg, #f9fafb, #f3f4f6);
+        }
+
+            .team-lead-historical-crf:hover {
+                opacity: 1;
+            }
+
+        .team-lead-dashboard-tile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .team-lead-dashboard-tile-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #111827;
+            line-height: 1.4;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            min-height: 44px;
+        }
+
+        .team-lead-dashboard-tile-id {
+            font-size: 12px;
+            color: #6b7280;
+            background: #f3f4f6;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-feature-settings: "tnum";
+            flex-shrink: 0;
+        }
+
+        /* Status Badges - Clean Professional */
+        .team-lead-dashboard-status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            border: 1px solid;
+            white-space: nowrap;
+        }
+
+        .team-lead-dashboard-status-approved {
+            background: #dbeafe;
+            color: #1e40af;
+            border-color: #93c5fd;
+        }
+
+        .team-lead-dashboard-status-developmentstarted,
+        .team-lead-dashboard-status-development-started {
+            background: #dbeafe;
+            color: #1e40af;
+            border-color: #93c5fd;
+        }
+
+        .team-lead-dashboard-status-developmentcompleted,
+        .team-lead-dashboard-status-development-completed {
+            background: #dbeafe;
+            color: #1e40af;
+            border-color: #93c5fd;
+        }
+
+        .team-lead-dashboard-status-bugsfound,
+        .team-lead-dashboard-status-bugs-found {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #fca5a5;
+        }
+
+        .team-lead-dashboard-status-bugsfounduat,
+        .team-lead-dashboard-status-bugs-found-uat {
+            background: linear-gradient(135deg, #fee2e2 50%, #fef3c7 50%);
+            color: #92400e;
+            border-color: #fca5a5;
+            position: relative;
+            overflow: hidden;
+        }
+
+            .team-lead-dashboard-status-bugsfounduat::after,
+            .team-lead-dashboard-status-bugs-found-uat::after {
+                content: "UAT";
+                position: absolute;
+                top: 1px;
+                right: 1px;
+                font-size: 8px;
+                background: #f59e0b;
+                color: #000;
+                padding: 1px 4px;
+                border-radius: 2px;
+                font-weight: 700;
+            }
+
+        .team-lead-dashboard-status-bugsfixed,
+        .team-lead-dashboard-status-bugs-fixed {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #fcd34d;
+        }
+
+        .team-lead-dashboard-status-uatpending,
+        .team-lead-dashboard-status-uat-pending {
+            background: #f3e8ff;
+            color: #5b21b6;
+            border-color: #c4b5fd;
+        }
+
+        .team-lead-dashboard-status-uatcompleted,
+        .team-lead-dashboard-status-uat-completed {
+            background: #d1fae5;
+            color: #065f46;
+            border-color: #6ee7b7;
+        }
+
+        .team-lead-dashboard-status-readytorelease,
+        .team-lead-dashboard-status-ready-to-release {
+            background: #e0f2fe;
+            color: #075985;
+            border-color: #7dd3fc;
+        }
+
+        .team-lead-dashboard-status-liveandclosed,
+        .team-lead-dashboard-status-live-and-closed {
+            background: #d1fae5;
+            color: #065f46;
+            border-color: #6ee7b7;
+        }
+
+        /* Role Indicators - Clean */
+        .team-lead-role-indicator {
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-right: 8px;
+            flex-shrink: 0;
+            border: 1px solid;
+        }
+
+        .team-lead-role-teamlead {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #fcd34d;
+        }
+
+        .team-lead-role-tester {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #fca5a5;
+        }
+
+        /* Tile Meta Information */
+        .team-lead-dashboard-tile-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 13px;
+            color: #6b7280;
+            flex: 1;
+            min-height: 60px;
+            align-content: flex-start;
+        }
+
+            .team-lead-dashboard-tile-meta span {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                background: #f3f4f6;
+                padding: 6px 12px;
+                border-radius: 6px;
+                border: 1px solid #e5e7eb;
+                white-space: nowrap;
+                font-size: 12px;
+            }
+
+        /* Priority Indicators */
+        .team-lead-dashboard-priority-high {
+            color: #dc2626;
+            font-weight: 600;
+        }
+
+        .team-lead-dashboard-priority-medium {
+            color: #d97706;
+            font-weight: 600;
+        }
+
+        .team-lead-dashboard-priority-low {
+            color: #059669;
+            font-weight: 600;
+        }
+
+        /* FIXED: Tile Footer - Enhanced for Better Button Layout */
+        .team-lead-dashboard-tile-footer {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: auto;
+            padding-top: 16px;
+            border-top: 1px solid #e5e7eb;
+            flex-shrink: 0;
+            min-height: 120px;
+        }
+
+        .team-lead-dashboard-tile-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: flex-start;
+            min-width: 0;
+            flex: 1;
+            max-height: 120px;
+            overflow-y: auto;
+            padding: 4px;
+        }
+
+            /* Custom scrollbar for actions */
+            .team-lead-dashboard-tile-actions::-webkit-scrollbar {
+                width: 4px;
+                height: 4px;
+            }
+
+            .team-lead-dashboard-tile-actions::-webkit-scrollbar-track {
+                background: #f3f4f6;
+                border-radius: 2px;
+            }
+
+            .team-lead-dashboard-tile-actions::-webkit-scrollbar-thumb {
+                background: #d1d5db;
+                border-radius: 2px;
+            }
+
+                .team-lead-dashboard-tile-actions::-webkit-scrollbar-thumb:hover {
+                    background: #9ca3af;
+                }
+
+        /* FIXED: Enhanced Button Styles - Compact for 4 buttons */
+        .team-lead-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 11px;
+            text-decoration: none;
+            border: 1px solid;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            min-height: 30px;
+            text-align: center;
+            flex-shrink: 0;
+            background: white;
+            min-width: 80px;
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .team-lead-btn-primary {
+            background: #2563EB;
+            color: white;
+            border-color: #2563EB;
+        }
+
+            .team-lead-btn-primary:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+                background: #1d4ed8;
+            }
+
+        .team-lead-btn-success {
+            background: #10B981;
+            color: white;
+            border-color: #10B981;
+        }
+
+            .team-lead-btn-success:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+                background: #059669;
+            }
+
+        .team-lead-btn-warning {
+            background: #F59E0B;
+            color: white;
+            border-color: #F59E0B;
+        }
+
+            .team-lead-btn-warning:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
+                background: #D97706;
+            }
+
+        .team-lead-btn-danger {
+            background: #EF4444;
+            color: white;
+            border-color: #EF4444;
+        }
+
+            .team-lead-btn-danger:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+                background: #DC2626;
+            }
+
+        .team-lead-btn-info {
+            background: #0EA5E9;
+            color: white;
+            border-color: #0EA5E9;
+        }
+
+            .team-lead-btn-info:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(14, 165, 233, 0.2);
+                background: #0284C7;
+            }
+
+        .team-lead-btn-purple {
+            background: #8B5CF6;
+            color: white;
+            border-color: #8B5CF6;
+        }
+
+            .team-lead-btn-purple:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(139, 92, 246, 0.2);
+                background: #7C3AED;
+            }
+
+        /* Tester-specific buttons */
+        .team-lead-btn-bugs {
+            background: #EF4444;
+            color: white;
+            border-color: #EF4444;
+        }
+
+        .team-lead-btn-bugs-uat {
+            background: linear-gradient(45deg, #EF4444 50%, #F59E0B 50%);
+            color: white;
+            border-color: #EF4444;
+            position: relative;
+            overflow: hidden;
+        }
+
+            .team-lead-btn-bugs-uat::after {
+                content: "UAT";
+                position: absolute;
+                top: 1px;
+                right: 1px;
+                font-size: 7px;
+                background: #F59E0B;
+                color: #000;
+                padding: 1px 3px;
+                border-radius: 2px;
+                font-weight: 700;
+            }
+
+        .team-lead-btn-uat-pend {
+            background: #8B5CF6;
+            color: white;
+            border-color: #8B5CF6;
+        }
+
+        .team-lead-btn-uat-done {
+            background: #10B981;
+            color: white;
+            border-color: #10B981;
+        }
+
+        .team-lead-btn-ready {
+            background: #0EA5E9;
+            color: white;
+            border-color: #0EA5E9;
+        }
+
+        /* Bug count badge */
+        .team-lead-bug-count-badge {
+            background: #EF4444;
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 4px;
+            font-weight: 700;
+            box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+            flex-shrink: 0;
+        }
+
+        /* Created by text */
+        .team-lead-created-by-text {
+            font-size: 11px;
+            color: #6b7280;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+            flex-shrink: 0;
+            padding: 4px 0;
+        }
+
+            .team-lead-created-by-text i {
+                font-size: 10px;
+            }
+
+        /* Empty State */
+        .team-lead-empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            text-align: center;
+            grid-column: 1 / -1;
+            background: #f9fafb;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+            margin: 20px 0;
+        }
+
+        .team-lead-empty-icon {
+            width: 80px;
+            height: 80px;
+            background: #f3f4f6;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            border: 1px solid #e5e7eb;
+        }
+
+            .team-lead-empty-icon i {
+                font-size: 32px;
+                color: #9ca3af;
+            }
+
+        .team-lead-empty-state h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 8px;
+        }
+
+        .team-lead-empty-state p {
+            font-size: 14px;
+            color: #6b7280;
+            max-width: 400px;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        /* =================================================== */
+        /* MODERN MODAL STYLES - Fixed Display Issues */
+        /* =================================================== */
+
+        /* Base Modal Styling - Fixed for visibility */
+        .team-lead-modal .modal-dialog {
+            max-width: 800px;
+            margin: 1.75rem auto;
+            display: flex;
+            align-items: center;
+            min-height: calc(100% - 3.5rem);
+        }
+
+        .team-lead-modal .modal-content {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .team-lead-modal .modal-header {
+            background: white;
+            border-bottom: 1px solid #e5e7eb;
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+            .team-lead-modal .modal-header h5 {
+                font-size: 18px;
+                font-weight: 700;
+                color: #111827;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+                .team-lead-modal .modal-header h5 i {
+                    color: #2563EB;
+                    font-size: 20px;
+                }
+
+        .team-lead-modal .btn-close {
+            background: transparent;
+            border: none;
+            font-size: 14px;
+            opacity: 0.7;
+            transition: all 0.3s ease;
+            padding: 8px;
+            border-radius: 6px;
+            color: #6b7280;
+        }
+
+            .team-lead-modal .btn-close:hover {
+                opacity: 1;
+                background: #f3f4f6;
+                color: #374151;
+            }
+
+        .team-lead-modal .modal-body {
+            padding: 24px;
+            color: #374151;
+            overflow-y: auto;
+            flex: 1;
+            max-height: calc(85vh - 120px);
+        }
+
+        .team-lead-modal .modal-footer {
+            background: white;
+            border-top: 1px solid #e5e7eb;
+            padding: 16px 24px;
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            flex-shrink: 0;
+        }
+
+        /* Modal-specific button styles */
+        .team-lead-modal .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            text-decoration: none;
+            border: 1px solid;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-height: 44px;
+            background: white;
+        }
+
+        .team-lead-modal .btn-primary {
+            background: #2563EB;
+            color: white;
+            border-color: #2563EB;
+        }
+
+            .team-lead-modal .btn-primary:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+                background: #1d4ed8;
+            }
+
+        .team-lead-modal .btn-secondary {
+            background: white;
+            color: #4b5563;
+            border: 1px solid #d1d5db;
+        }
+
+            .team-lead-modal .btn-secondary:hover {
+                background: #f9fafb;
+                color: #374151;
+                border-color: #9ca3af;
+            }
+
+        .team-lead-modal .btn-success {
+            background: #10B981;
+            color: white;
+            border-color: #10B981;
+        }
+
+            .team-lead-modal .btn-success:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+                background: #059669;
+            }
+
+        .team-lead-modal .btn-danger {
+            background: #EF4444;
+            color: white;
+            border-color: #EF4444;
+        }
+
+            .team-lead-modal .btn-danger:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+                background: #DC2626;
+            }
+
+        /* Assign Modal Specific Styles */
+        .team-lead-crf-details-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .team-lead-crf-detail-item {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .team-lead-crf-detail-label {
+            font-size: 12px;
+            color: #6b7280;
+            font-weight: 600;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .team-lead-crf-detail-value {
+            font-size: 14px;
+            color: #111827;
+            font-weight: 500;
+        }
+
+        .team-lead-date-input-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        /* Self-selection warning */
+        .team-lead-self-selection-warning {
+            background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            display: none;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+            .team-lead-self-selection-warning i {
+                color: #F59E0B;
+                margin-right: 8px;
+            }
+
+        .team-lead-self-selected-option {
+            background: #10B981;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        /* Form controls in modals */
+        .team-lead-modal .form-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .team-lead-modal .form-control,
+        .team-lead-modal .form-select {
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 11px 16px;
+            color: #374151;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            height: 44px;
+            width: 100%;
+        }
+
+            .team-lead-modal .form-control:focus,
+            .team-lead-modal .form-select:focus {
+                border-color: #2563EB;
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+                outline: none;
+            }
+
+        /* FIXED: Select2 Customization for Modals */
+        .team-lead-modal .select2-container {
+            z-index: 999999 !important;
+        }
+
+        .team-lead-modal .select2-container--default .select2-selection--multiple {
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            min-height: 44px;
+            color: #374151;
+            font-size: 14px;
+        }
+
+            .team-lead-modal .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+                color: #374151;
+                padding: 2px 8px;
+            }
+
+        .team-lead-modal .select2-dropdown {
+            background: white;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            z-index: 999999 !important;
+        }
+
+        .team-lead-modal .select2-container--default .select2-results__option {
+            background: white;
+            color: #374151;
+            padding: 8px 12px;
+        }
+
+        .team-lead-modal .select2-container--default .select2-results__option--highlighted[aria-selected] {
+            background: #2563EB;
+            color: white;
+        }
+
+        .team-lead-modal .select2-container--default .select2-results__option[aria-selected=true] {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        .team-lead-modal .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            background: #2563EB;
+            border: 1px solid #2563EB;
+            border-radius: 12px;
+            color: white;
+            padding: 3px 8px;
+            font-size: 12px;
+            margin: 2px;
+        }
+
+        .team-lead-modal .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+            color: white;
+            margin-right: 4px;
+        }
+
+            .team-lead-modal .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+                color: #ffcccc;
+            }
+
+        /* Date Input Styling */
+        .team-lead-modal input[type="date"] {
+            position: relative;
+            padding: 11px 16px;
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            color: #374151;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            width: 100%;
+        }
+
+            .team-lead-modal input[type="date"]::-webkit-calendar-picker-indicator {
+                background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="%232563EB" viewBox="0 0 16 16"><path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM2 2a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1H2z"/><path d="M2.5 4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V4z"/></svg>');
+                cursor: pointer;
+                width: 16px;
+                height: 16px;
+                padding: 0;
+                margin: 0;
+            }
+
+            .team-lead-modal input[type="date"]::-webkit-datetime-edit {
+                color: #374151;
+            }
+
+        /* Enhanced Close CRF Modal */
+        .team-lead-close-crf-modal .modal-dialog {
+            max-width: 520px;
+            margin: 1.75rem auto;
+            width: 90%;
+        }
+
+        .team-lead-close-crf-modal .modal-content {
+            border: none;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.12);
+            background: white;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .team-lead-close-crf-modal .modal-header {
+            background: linear-gradient(135deg, #10B981, #059669);
+            border-bottom: none;
+            padding: 20px 24px;
+            text-align: left;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-height: 70px;
+        }
+
+        .team-lead-close-crf-modal .modal-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+            .team-lead-close-crf-modal .modal-icon i {
+                font-size: 18px;
+                color: white;
+            }
+
+        .team-lead-close-crf-modal .header-content {
+            flex: 1;
+        }
+
+        .team-lead-close-crf-modal .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            margin: 0 0 4px 0;
+            line-height: 1.3;
+        }
+
+        .team-lead-close-crf-modal .modal-subtitle {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.85);
+            margin: 0;
+            font-weight: 400;
+        }
+
+        .team-lead-close-crf-modal .modal-body {
+            padding: 24px;
+            text-align: left;
+            flex: 1;
+            overflow-y: auto;
+            max-height: calc(85vh - 180px);
+        }
+
+        .team-lead-close-crf-modal .confirmation-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .team-lead-close-crf-modal .crf-title-section {
+            flex: 1;
+        }
+
+        .team-lead-close-crf-modal .crf-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1f2937;
+            margin: 0 0 8px 0;
+            line-height: 1.4;
+        }
+
+        .team-lead-close-crf-modal .crf-id-badge {
+            background: #10B981;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            display: inline-block;
+            letter-spacing: 0.3px;
+        }
+
+        .team-lead-close-crf-modal .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #0EA5E9, #0284C7);
+            color: white;
+            margin-left: 8px;
+        }
+
+        .team-lead-close-crf-modal .compact-details-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .team-lead-close-crf-modal .detail-item {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .team-lead-close-crf-modal .detail-label {
+            font-size: 10px;
+            color: #6b7280;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .team-lead-close-crf-modal .detail-value {
+            font-size: 12px;
+            color: #1f2937;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .team-lead-close-crf-modal .priority-high {
+            color: #dc2626;
+            font-weight: 600;
+        }
+
+        .team-lead-close-crf-modal .priority-medium {
+            color: #d97706;
+            font-weight: 600;
+        }
+
+        .team-lead-close-crf-modal .priority-low {
+            color: #059669;
+            font-weight: 600;
+        }
+
+        .team-lead-close-crf-modal .warning-section {
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 20px;
+        }
+
+        .team-lead-close-crf-modal .warning-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .team-lead-close-crf-modal .warning-icon {
+            color: #d97706;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .team-lead-close-crf-modal .warning-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #92400e;
+        }
+
+        .team-lead-close-crf-modal .warning-text {
+            font-size: 11px;
+            color: #92400e;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        .team-lead-close-crf-modal .modal-footer {
+            background: #f9fafb;
+            border-top: 1px solid #e5e7eb;
+            padding: 16px 24px;
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            min-height: 70px;
+        }
+
+        .team-lead-close-crf-modal .footer-buttons {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .team-lead-close-crf-modal .btn {
+            min-width: 100px;
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            height: 36px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .team-lead-close-crf-modal .btn-secondary {
+            background: white;
+            color: #4b5563;
+            border: 1px solid #d1d5db;
+        }
+
+            .team-lead-close-crf-modal .btn-secondary:hover {
+                background: #f3f4f6;
+                border-color: #9ca3af;
+            }
+
+        .team-lead-close-crf-modal .btn-success {
+            background: linear-gradient(135deg, #10B981, #059669);
+            color: white;
+        }
+
+            .team-lead-close-crf-modal .btn-success:hover {
+                background: linear-gradient(135deg, #059669, #047857);
+                transform: translateY(-1px);
+                box-shadow: 0 4px 8px rgba(16, 185, 129, 0.2);
+            }
+
+        /* Bug Report Modal Styles */
+        .team-lead-uat-checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: linear-gradient(135deg, #FFFBEB, #FEF3C7);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 24px;
+        }
+
+        .team-lead-uat-checkbox {
+            width: 18px;
+            height: 18px;
+            accent-color: #F59E0B;
+            cursor: pointer;
+        }
+
+        .team-lead-uat-label {
+            color: #92400E;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            flex: 1;
+        }
+
+        .team-lead-team-lead-warning {
+            background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: #92400E;
+        }
+
+            .team-lead-team-lead-warning i {
+                color: #F59E0B;
+                margin-right: 8px;
+            }
+
+        /* Bug Section Styling */
+        .team-lead-bug-section {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+            .team-lead-bug-section:hover {
+                border-color: #d1d5db;
+            }
+
+        .team-lead-bug-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .team-lead-remove-bug {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 12px;
+            background: #EF4444;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+            .team-lead-remove-bug:hover {
+                background: #DC2626;
+                transform: translateY(-1px);
+            }
+
+        .team-lead-add-bug {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 12px;
+            background: #10B981;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 16px;
+        }
+
+            .team-lead-add-bug:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+                background: #059669;
+            }
+
+        /* File Input Styling */
+        .team-lead-file-input-container {
+            position: relative;
+            margin-top: 16px;
+        }
+
+        .team-lead-file-input {
+            background: #f9fafb;
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+            .team-lead-file-input:hover {
+                border-color: #2563EB;
+                background: rgba(37, 99, 235, 0.05);
+            }
+
+            .team-lead-file-input.has-files {
+                border-color: #10B981;
+                background: rgba(16, 185, 129, 0.05);
+            }
+
+        .team-lead-file-list {
+            margin-top: 12px;
+        }
+
+        .team-lead-file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .team-lead-file-remove {
+            color: #EF4444;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+            .team-lead-file-remove:hover {
+                background: rgba(239, 68, 68, 0.1);
+            }
+
+        /* Enhanced Bug Reports Modal */
+        .team-lead-bug-report-container {
+            max-height: 60vh;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+            .team-lead-bug-report-container::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            .team-lead-bug-report-container::-webkit-scrollbar-track {
+                background: #f3f4f6;
+                border-radius: 3px;
+            }
+
+            .team-lead-bug-report-container::-webkit-scrollbar-thumb {
+                background: #d1d5db;
+                border-radius: 3px;
+            }
+
+        .team-lead-bug-report-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
+            transition: all 0.3s ease;
+        }
+
+            .team-lead-bug-report-card:hover {
+                border-color: #d1d5db;
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            }
+
+        .team-lead-bug-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 8px;
+        }
+
+        .team-lead-bug-meta {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .team-lead-bug-meta-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f3f4f6;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #6b7280;
+        }
+
+        .team-lead-bug-description {
+            color: #374151;
+            line-height: 1.6;
+            margin-bottom: 16px;
+            padding: 12px;
+            background: #f9fafb;
+            border-radius: 6px;
+            border-left: 3px solid #2563EB;
+        }
+
+        /* Preview Modal */
+        .team-lead-preview-content {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .team-lead-preview-image {
+            max-width: 100%;
+            max-height: 70vh;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .team-lead-preview-unsupported {
+            padding: 40px;
+            text-align: center;
+            color: #6b7280;
+        }
+
+            .team-lead-preview-unsupported i {
+                font-size: 48px;
+                color: #2563EB;
+                margin-bottom: 16px;
+            }
+
+        /* Professional Success Celebration Overlay */
+        .team-lead-celebration-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(4px);
+        }
+
+            .team-lead-celebration-overlay.active {
+                opacity: 1;
+                visibility: visible;
+            }
+
+        .team-lead-celebration-container {
+            background: white;
+            border-radius: 12px;
+            padding: 32px;
+            text-align: center;
+            max-width: 420px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            border: 1px solid #e5e7eb;
+            animation: celebrationSlideUp 0.5s ease-out;
+            position: relative;
+            overflow: hidden;
+        }
+
+            .team-lead-celebration-container::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: linear-gradient(90deg, #10B981, #059669, #10B981);
+            }
+
+        .team-lead-celebration-icon {
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, #10B981, #059669);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+            border: 4px solid rgba(16, 185, 129, 0.1);
+            animation: celebrationPulse 2s infinite;
+        }
+
+            .team-lead-celebration-icon i {
+                font-size: 32px;
+                color: white;
+            }
+
+        .team-lead-celebration-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 8px;
+            line-height: 1.3;
+        }
+
+        .team-lead-celebration-subtitle {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .team-lead-celebration-details {
+            background: #f3f4f6;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 24px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .team-lead-celebration-crf-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 4px;
+        }
+
+        .team-lead-celebration-crf-id {
+            font-size: 13px;
+            color: #6b7280;
+            background: #f9fafb;
+            padding: 4px 12px;
+            border-radius: 12px;
+            display: inline-block;
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+        }
+
+        .team-lead-celebration-message {
+            font-size: 13px;
+            color: #6b7280;
+            line-height: 1.6;
+            margin-bottom: 24px;
+            padding: 0 8px;
+        }
+
+        .team-lead-celebration-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .team-lead-celebration-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-height: 44px;
+        }
+
+        .team-lead-celebration-btn-primary {
+            background: linear-gradient(135deg, #10B981, #059669);
+            color: white;
+            flex: 1;
+        }
+
+            .team-lead-celebration-btn-primary:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+                background: linear-gradient(135deg, #059669, #047857);
+            }
+
+        .team-lead-celebration-btn-secondary {
+            background: white;
+            color: #6b7280;
+            border: 1px solid #e5e7eb;
+            flex: 1;
+        }
+
+            .team-lead-celebration-btn-secondary:hover {
+                background: #f9fafb;
+                color: #374151;
+                border-color: #d1d5db;
+            }
+
+        /* Celebration animations */
+        @@keyframes celebrationSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @@keyframes celebrationPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            }
+        }
+
+        /* Bug count indicator */
+        .team-lead-bug-indicator {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #EF4444;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 4px 8px rgba(239, 68, 68, 0.3);
+            z-index: 1;
+        }
+
+        /* Status indicator dot */
+        .team-lead-status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .team-lead-status-dot-approved {
+            background: #0EA5E9;
+        }
+
+        .team-lead-status-dot-development {
+            background: #2563EB;
+        }
+
+        .team-lead-status-dot-bugs {
+            background: #EF4444;
+        }
+
+        .team-lead-status-dot-uat {
+            background: #8B5CF6;
+        }
+
+        .team-lead-status-dot-ready {
+            background: #0EA5E9;
+        }
+
+        .team-lead-status-dot-live {
+            background: #10B981;
+        }
+
+        /* Mobile Responsive */
+        @@media (max-width: 768px) {
+            .team-lead-dashboard-tile-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .team-lead-dashboard-topbar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 16px;
+            }
+
+            .team-lead-dashboard-filter-bar {
+                width: 100%;
+                flex-direction: column;
+            }
+
+                .team-lead-dashboard-filter-bar .team-lead-dashboard-search-box,
+                .team-lead-dashboard-filter-bar .team-lead-dashboard-filter-select {
+                    width: 100%;
+                    min-width: 100%;
+                }
+
+            .team-lead-dashboard-crf-tile {
+                min-height: 340px;
+            }
+
+            .team-lead-dashboard-tile-footer {
+                gap: 12px;
+            }
+
+            .team-lead-dashboard-tile-actions {
+                width: 100%;
+                justify-content: flex-start;
+                max-height: 150px;
+            }
+
+            .team-lead-crf-details-container,
+            .team-lead-date-input-group {
+                grid-template-columns: 1fr;
+            }
+
+            .team-lead-modal .modal-body {
+                padding: 20px;
+            }
+
+            .team-lead-celebration-container {
+                padding: 24px;
+                max-width: 360px;
+            }
+
+            .team-lead-celebration-title {
+                font-size: 20px;
+            }
+
+            .team-lead-celebration-icon {
+                width: 64px;
+                height: 64px;
+            }
+
+                .team-lead-celebration-icon i {
+                    font-size: 28px;
+                }
+
+            .team-lead-modal .select2-container {
+                width: 100% !important;
+            }
+
+            .team-lead-dashboard-tile-actions {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+
+            .team-lead-btn {
+                width: auto;
+                justify-content: center;
+                min-width: 70px;
+                padding: 5px 8px;
+                font-size: 10px;
+            }
+
+            .team-lead-close-crf-modal .compact-details-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+
+            .team-lead-close-crf-modal .modal-footer {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .team-lead-close-crf-modal .footer-buttons {
+                width: 100%;
+                flex-direction: column;
+            }
+
+            .team-lead-close-crf-modal .btn {
+                width: 100%;
+                min-width: 100%;
+            }
+
+            .team-lead-celebration-actions {
+                flex-direction: column;
+            }
+
+            .team-lead-celebration-btn {
+                width: 100%;
+            }
+            /* Toast responsiveness */
+            .team-lead-toast-container {
+                top: 10px;
+                right: 10px;
+                left: 10px;
+                max-width: none;
+            }
+
+            .team-lead-toast {
+                min-width: auto;
+                width: 100%;
+            }
+        }
+
+        /* Animations */
+        @@keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @@keyframes toastSlideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @@keyframes toastProgress {
+            from {
+                width: 100%;
+            }
+
+            to {
+                width: 0%;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" />
+}
+
+<!-- Toast Notification Container -->
+<div class="team-lead-toast-container" id="toastContainer"></div>
+
+<!-- Professional Success Celebration Overlay -->
+<div class="team-lead-celebration-overlay" id="celebrationOverlay">
+    <div class="team-lead-celebration-container">
+        <div class="team-lead-celebration-icon">
+            <i class="fas fa-check"></i>
+        </div>
+
+        <h2 class="team-lead-celebration-title">CRF Successfully Closed</h2>
+        <p class="team-lead-celebration-subtitle">Project completed and marked as Live</p>
+
+        <div class="team-lead-celebration-details">
+            <div class="team-lead-celebration-crf-name" id="celebratedCrfName"></div>
+            <div class="team-lead-celebration-crf-id" id="celebratedCrfId"></div>
+        </div>
+
+        <p class="team-lead-celebration-message">
+            This CRF has successfully completed all development stages and is now closed.
+            All data has been archived and the project lifecycle is complete.
+        </p>
+
+        <div class="team-lead-celebration-actions">
+            <button class="team-lead-celebration-btn team-lead-celebration-btn-primary" onclick="hideCelebration()">
+                <i class="fas fa-check me-2"></i>Continue to Dashboard
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Main Dashboard -->
+<div class="team-lead-dashboard-container">
+    <div class="team-lead-dashboard-topbar">
+        <h1><i class="fas fa-users-cog"></i>Team Lead Dashboard</h1>
+        <div class="team-lead-dashboard-filter-bar">
+            <input type="text" class="team-lead-dashboard-search-box" placeholder="Search CRFs..." id="searchBox" />
+            <select class="team-lead-dashboard-filter-select" id="statusFilter">
+                <option value="">All Statuses</option>
+                <option value="Approved">Approved</option>
+                <option value="Development Started">Development Started</option>
+                <option value="Development Completed">Development Completed</option>
+                <option value="Bugs Found">Bugs Found</option>
+                <option value="Bugs Fixed">Bugs Fixed</option>
+                <option value="UAT Pending">UAT Pending</option>
+                <option value="UAT Completed">UAT Completed</option>
+                <option value="Ready to Release">Ready to Release</option>
+                <option value="Live and Closed">Live and Closed</option>
+            </select>
+            <select class="team-lead-dashboard-filter-select" id="priorityFilter">
+                <option value="">All Priorities</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- TILE GRID -->
+    <div class="team-lead-dashboard-tile-grid" id="tileContainer">
+        @foreach (var item in Model)
+        {
+            var isUserTesterForThisCRF = item.IsUserTesterForThisCRF;
+            var bugCount = item.BugCount;
+            var canReportBugs = item.CanReportBugs;
+            var isHistorical = item.IsHistorical;
+            var isUATPending = item.CRF.Status?.Name == "UAT Pending";
+            var hasUATBugs = item.CRF.Status?.Name == "Bugs Found" && bugCount > 0;
+            var hasBugs = bugCount > 0;
+            var statusClass = item.CRF.Status?.Name?.Replace(" ", "").ToLower() ?? "";
+            var statusDisplayClass = $"team-lead-dashboard-status-{statusClass}";
+
+            <div class="team-lead-dashboard-crf-tile @(isHistorical ? "team-lead-historical-crf" : "")"
+                 data-id="@item.CRF.CRFId"
+                 data-status="@item.CRF.Status?.Name"
+                 data-priority="@item.CRF.Priority"
+                 data-hasbugs="@hasBugs.ToString().ToLower()"
+                 data-canreport="@canReportBugs.ToString().ToLower()"
+                 data-teamlead="@item.CRF.TeamLeadEmpCode">
+
+                @if (hasBugs)
+                {
+                    <div class="team-lead-bug-indicator">@bugCount</div>
+                }
+
+                <div class="team-lead-dashboard-tile-header">
+                    <div>
+                        <div class="team-lead-dashboard-tile-title">@item.CRF.Name</div>
+                        <div class="team-lead-dashboard-tile-id">CRF-@item.CRF.CRFId</div>
+                    </div>
+                    <span class="team-lead-dashboard-status-badge @statusDisplayClass">
+                        <span class="team-lead-status-dot team-lead-status-dot-@(statusClass.Split('-')[0])"></span>
+                        @item.CRF.Status?.Name
+                    </span>
+                </div>
+
+                <!-- Role Indicators -->
+                <div>
+                    @if (item.CRF.TeamLeadEmpCode == currentEmpCode)
+                    {
+                        <span class="team-lead-role-indicator team-lead-role-teamlead">
+                            <i class="fas fa-user-tie me-1"></i>Team Lead
+                        </span>
+                    }
+                    @if (isUserTesterForThisCRF)
+                    {
+                        <span class="team-lead-role-indicator team-lead-role-tester">
+                            <i class="fas fa-bug me-1"></i>Tester
+                        </span>
+                    }
+                </div>
+
+                <div class="team-lead-dashboard-tile-meta">
+                    <span><i class="fas fa-building"></i> @item.CRF.Department</span>
+                    <span><i class="fas fa-user"></i> @item.CreatedByName</span>
+                    <span class="team-lead-dashboard-priority-@(item.CRF.Priority?.ToLower() ?? "none")">
+                        <i class="fas fa-flag"></i> @item.CRF.Priority
+                    </span>
+                    @if (item.CRF.DevelopmentStartDate.HasValue)
+                    {
+                        <span><i class="fas fa-calendar-alt"></i> Dev Start: @item.CRF.DevelopmentStartDate.Value.ToString("dd/MM/yyyy")</span>
+                    }
+                </div>
+
+                <div class="team-lead-dashboard-tile-footer">
+                    <span class="team-lead-created-by-text">
+                        <i class="fas fa-user-circle"></i> Created by @item.CRF.CreatedByEmpCode
+                    </span>
+
+                    <div class="team-lead-dashboard-tile-actions">
+                        <!-- Details button -->
+                        <button type="button" class="team-lead-btn team-lead-btn-info details-btn" onclick="openTeamLeadDetail('@item.CRF.CRFId')">
+                            <i class="fas fa-eye"></i> Details
+                        </button>
+
+                        <!-- Team Lead Actions -->
+                        @if (item.CRF.Status?.Name == "Approved")
+                        {
+                            <button type="button" class="team-lead-btn team-lead-btn-primary assign-btn"
+                                    data-bs-toggle="modal" data-bs-target="#assignModal-@item.CRF.CRFId"
+                                    data-crf-id="@item.CRF.CRFId" onclick="event.stopPropagation()">
+                                <i class="fas fa-users me-1"></i>Assign Team
+                            </button>
+                        }
+                        @if (item.CRF.Status?.Name == "Ready to Release")
+                        {
+                            <button type="button" class="team-lead-btn team-lead-btn-success close-crf-btn"
+                                    data-bs-toggle="modal" data-bs-target="#closeCrfModal-@item.CRF.CRFId"
+                                    data-crf-id="@item.CRF.CRFId" data-crf-name="@item.CRF.Name" onclick="event.stopPropagation()">
+                                <i class="fas fa-check-circle me-1"></i>Close CRF
+                            </button>
+                        }
+
+                        <!-- Edit button for returned CRFs -->
+                        @if (item.CRF.Status?.Name == "Returned" && item.CRF.CreatedByEmpCode == User.Identity?.Name)
+                        {
+                            <a asp-action="Edit" asp-route-id="@item.CRF.CRFId" class="team-lead-btn team-lead-btn-warning" onclick="event.stopPropagation()">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                        }
+
+                        <!-- Tester Actions -->
+                        @if (isUserTesterForThisCRF)
+                        {
+                            if (canReportBugs)
+                            {
+                                <button type="button" class="team-lead-btn @(isUATPending ? "team-lead-btn-bugs-uat" : "team-lead-btn-bugs") action-button report-bug-btn"
+                                        data-bs-toggle="modal" data-bs-target="#bugReportModal"
+                                        data-crfid="@item.CRF.CRFId"
+                                        data-crfstatus="@item.CRF.Status?.Name">
+                                    @if (isUATPending)
+                                    {
+                                        <span><i class="fas fa-bug"></i> UAT Bugs</span>
+                                    }
+                                    else if (item.CRF.Status?.Name == "Bugs Fixed")
+                                    {
+                                        <span><i class="fas fa-redo"></i> Report Again</span>
+                                    }
+                                    else
+                                    {
+                                        <span><i class="fas fa-bug"></i> Report Bugs</span>
+                                    }
+                                </button>
+                            }
+                            if (hasBugs)
+                            {
+                                <button type="button" class="team-lead-btn team-lead-btn-purple action-button view-bugs-btn"
+                                        data-bs-toggle="modal" data-bs-target="#bugReportsModal"
+                                        data-crfid="@item.CRF.CRFId"
+                                        data-crfname="@item.CRF.Name"
+                                        data-crfstatus="@item.CRF.Status?.Name">
+                                    <i class="fas fa-list"></i> View Bugs
+                                    @if (bugCount > 0)
+                                    {
+                                        <span class="team-lead-bug-count-badge">@bugCount</span>
+                                    }
+                                </button>
+                            }
+                            if (item.CRF.Status?.Name == "Development Completed" || item.CRF.Status?.Name == "Bugs Fixed")
+                            {
+                                <form asp-action="MarkUatPending" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.CRF.CRFId" />
+                                    <button type="submit" class="team-lead-btn team-lead-btn-uat-pend action-button">
+                                        <i class="fas fa-forward"></i> @(item.CRF.Status?.Name == "Bugs Fixed" ? "To UAT" : "Skip to UAT")
+                                    </button>
+                                </form>
+                            }
+                            else if (item.CRF.Status?.Name == "UAT Pending")
+                            {
+                                <form asp-action="MarkUatCompleted" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.CRF.CRFId" />
+                                    <button type="submit" class="team-lead-btn team-lead-btn-uat-done action-button">
+                                        <i class="fas fa-check"></i> UAT Done
+                                    </button>
+                                </form>
+                            }
+                            else if (item.CRF.Status?.Name == "UAT Completed")
+                            {
+                                <form asp-action="MarkReadyToRelease" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.CRF.CRFId" />
+                                    <button type="submit" class="team-lead-btn team-lead-btn-ready action-button">
+                                        <i class="fas fa-rocket"></i> Ready
+                                    </button>
+                                </form>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Assign Modal -->
+            <div class="modal fade team-lead-modal" id="assignModal-@item.CRF.CRFId" tabindex="-1"
+                 aria-labelledby="assignModalLabel-@item.CRF.CRFId" aria-hidden="true" data-bs-backdrop="static">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="assignModalLabel-@item.CRF.CRFId">
+                                <i class="fas fa-users"></i> Assign Team for CRF-@item.CRF.CRFId
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <form asp-action="AssignDevelopersTesters" asp-controller="CRF" method="post" id="assignForm-@item.CRF.CRFId">
+                            @Html.AntiForgeryToken()
+                            <div class="modal-body">
+                                <input type="hidden" name="CRFId" value="@item.CRF.CRFId" />
+                                <input type="hidden" name="IsSelfAssignedAsTester" id="isSelfAssigned-@item.CRF.CRFId" value="false" />
+
+                                <!-- Self-selection warning -->
+                                <div class="team-lead-self-selection-warning" id="selfSelectionWarning-@item.CRF.CRFId">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    You are selecting yourself as a tester. This will add this CRF to your Tester Dashboard.
+                                </div>
+
+                                <div class="mb-4">
+                                    <h6 class="team-lead-crf-detail-label mb-3">CRF Details</h6>
+                                    <div class="team-lead-crf-details-container">
+                                        <div class="team-lead-crf-detail-item">
+                                            <div class="team-lead-crf-detail-label">CRF Name</div>
+                                            <div class="team-lead-crf-detail-value">@item.CRF.Name</div>
+                                        </div>
+                                        <div class="team-lead-crf-detail-item">
+                                            <div class="team-lead-crf-detail-label">Priority</div>
+                                            <div class="team-lead-crf-detail-value team-lead-dashboard-priority-@(item.CRF.Priority?.ToLower() ?? "none")">@item.CRF.Priority</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- FIXED: Developers Select2 -->
+                                <div class="form-group mb-4">
+                                    <label for="developerEmpCodes-@item.CRF.CRFId" class="team-lead-form-label">
+                                        <i class="fas fa-code me-1"></i>Select Developers
+                                    </label>
+                                    <select name="developerEmpCodes" id="developerEmpCodes-@item.CRF.CRFId" class="form-select team-lead-multiselect" multiple style="width: 100%;">
+                                        @if (ViewBag.Developers != null && ViewBag.Developers.Count > 0)
+                                        {
+                                            foreach (var developer in ViewBag.Developers as List<CRFTracker.Models.EmployeeViewModel>)
+                                            {
+                                                <option value="@developer.EmpCode">@developer.EmpName (@developer.EmpCode, @developer.Department)</option>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <option disabled>No developers available in your department. Contact the administrator.</option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <!-- FIXED: Testers Select2 -->
+                                <div class="form-group mb-4">
+                                    <label for="testerEmpCodes-@item.CRF.CRFId" class="team-lead-form-label">
+                                        <i class="fas fa-bug me-1"></i>Select Testers
+                                    </label>
+                                    <select name="testerEmpCodes" id="testerEmpCodes-@item.CRF.CRFId" class="form-select team-lead-multiselect" multiple style="width: 100%;">
+                                        @if (ViewBag.Testers != null && ViewBag.Testers.Count > 0)
+                                        {
+                                            foreach (var tester in ViewBag.Testers as List<CRFTracker.Models.EmployeeViewModel>)
+                                            {
+                                                var isCurrentUser = tester.EmpCode == ViewBag.CurrentEmpCode;
+                                                <option value="@tester.EmpCode" data-is-current="@isCurrentUser.ToString().ToLower()"
+                                                        class="@(isCurrentUser ? "team-lead-self-selected-option" : "")">
+                                                    @tester.EmpName (@tester.EmpCode, @tester.Department)
+                                                </option>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <option disabled>No testers available in your department. Contact the administrator.</option>
+                                        }
+                                    </select>
+                                    @if (currentUserIsTester)
+                                    {
+                                        <small class="form-text text-muted mt-2">
+                                            <i class="fas fa-info-circle"></i> You have TESTER role. Selecting yourself will add this CRF to your Tester Dashboard.
+                                        </small>
+                                    }
+                                </div>
+
+                                <!-- FIXED: Date Inputs -->
+                                <div class="mt-4">
+                                    <h6 class="team-lead-crf-detail-label mb-3">Target Dates</h6>
+                                    <div class="team-lead-date-input-group">
+                                        <div class="form-group">
+                                            <label for="developmentStartDate-@item.CRF.CRFId" class="team-lead-form-label">Development Start Date</label>
+                                            <input type="date" name="DevelopmentStartDate" id="developmentStartDate-@item.CRF.CRFId" class="form-control" />
+                                            <small class="form-text text-muted">You can select past dates for development start</small>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="targetDevelopmentEndDate-@item.CRF.CRFId" class="team-lead-form-label">Development End Date</label>
+                                            <input type="date" name="TargetDevelopmentEndDate" id="targetDevelopmentEndDate-@item.CRF.CRFId" class="form-control" />
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="targetLiveAndClosedDate-@item.CRF.CRFId" class="team-lead-form-label">Live & Closed Date</label>
+                                            <input type="date" name="TargetLiveAndClosedDate" id="targetLiveAndClosedDate-@item.CRF.CRFId" class="form-control" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                    <i class="fas fa-times me-1"></i>Cancel
+                                </button>
+                                <button type="submit" class="btn btn-primary" id="submitAssignBtn-@item.CRF.CRFId">
+                                    <i class="fas fa-save me-1"></i>Assign Team
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Close CRF Modal -->
+            <div class="modal fade team-lead-modal team-lead-close-crf-modal" id="closeCrfModal-@item.CRF.CRFId" tabindex="-1"
+                 aria-labelledby="closeCrfModalLabel-@item.CRF.CRFId" aria-hidden="true" data-bs-backdrop="static">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <div class="modal-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="header-content">
+                                <h5 class="modal-title">Close CRF</h5>
+                                <p class="modal-subtitle">Finalize and mark as Live</p>
+                            </div>
+                        </div>
+                        <form asp-action="CloseCrf" asp-controller="CRF" method="post" id="closeForm-@item.CRF.CRFId">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.CRF.CRFId" />
+                            <input type="hidden" name="crfName" value="@item.CRF.Name" />
+                            <div class="modal-body">
+                                <div class="confirmation-header">
+                                    <div class="crf-title-section">
+                                        <div class="crf-name">@item.CRF.Name</div>
+                                        <div>
+                                            <span class="crf-id-badge">CRF-@item.CRF.CRFId</span>
+                                            <span class="status-badge">@item.CRF.Status?.Name</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="compact-details-grid">
+                                    <div class="detail-item">
+                                        <span class="detail-label">Priority</span>
+                                        <span class="detail-value priority-@(item.CRF.Priority?.ToLower() ?? "medium")">@item.CRF.Priority</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Department</span>
+                                        <span class="detail-value">@item.CRF.Department</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Created By</span>
+                                        <span class="detail-value">@item.CRF.CreatedByEmpCode</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Team Lead</span>
+                                        <span class="detail-value">@item.CRF.TeamLeadEmpCode</span>
+                                    </div>
+                                </div>
+
+                                <div class="warning-section">
+                                    <div class="warning-header">
+                                        <i class="fas fa-exclamation-triangle warning-icon"></i>
+                                        <span class="warning-title">Important Action</span>
+                                    </div>
+                                    <p class="warning-text">
+                                        This will permanently close the CRF and mark it as "Live and Closed". All data will be archived. This action cannot be undone.
+                                    </p>
+                                </div>
+
+                                <div style="text-align: center; margin-top: 20px; font-size: 12px; color: #6b7280;">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    <span>Are you sure you want to proceed with closing this CRF?</span>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <div class="footer-buttons">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                        <i class="fas fa-times me-2"></i>Cancel
+                                    </button>
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fas fa-check-circle me-2"></i>Close CRF
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Bug Report Modal -->
+<div class="modal fade team-lead-modal" id="bugReportModal" tabindex="-1" aria-labelledby="bugReportModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="bugReportModalLabel">
+                    <i class="fas fa-bug"></i> Report Bugs
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="bugReportForm" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="crfId" name="crfId" />
+                    <input type="hidden" id="foundDuringUAT" name="foundDuringUAT" value="false" />
+
+                    <!-- UAT Bug Checkbox -->
+                    <div id="uatCheckboxContainer" class="team-lead-uat-checkbox-container" style="display: none;">
+                        <input type="checkbox" id="uatCheckbox" class="team-lead-uat-checkbox" />
+                        <label for="uatCheckbox" class="team-lead-uat-label">
+                            <i class="fas fa-exclamation-triangle"></i> These bugs were found during UAT
+                        </label>
+                    </div>
+
+                    <!-- Team Lead Warning -->
+                    <div id="teamLeadWarning" class="team-lead-team-lead-warning" style="display: none;">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Note:</strong> You are the Team Lead for this CRF. Reporting bugs will move it to "Bugs Found" status for developers to fix.
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="remarks" class="team-lead-form-label">Overall Remarks (Optional)</label>
+                        <textarea class="form-control" id="remarks" name="remarks" rows="3" placeholder="Add any general remarks about the bugs found..."></textarea>
+                    </div>
+
+                    <div id="bugsContainer">
+                        <!-- Bug sections will be added here dynamically -->
+                    </div>
+
+                    <button type="button" id="addBugBtn" class="team-lead-add-bug">
+                        <i class="fas fa-plus"></i> Add Another Bug
+                    </button>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="submitBugsBtn" class="btn btn-danger">Submit All Bugs</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bug Reports View Modal - FIXED DISPLAY -->
+<div class="modal fade team-lead-modal" id="bugReportsModal" tabindex="-1" aria-labelledby="bugReportsModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="bugReportsModalLabel">
+                    <i class="fas fa-bug"></i> Bug Reports - <span id="modalCrfName"></span>
+                    <span id="modalBugCount" class="badge bg-danger ms-2"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="bugReportsContent" class="team-lead-bug-report-container">
+                    <!-- Bug reports will be loaded here dynamically -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="refreshBugsBtn">
+                    <i class="fas fa-sync me-2"></i>Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Preview Modal -->
+<div class="modal fade team-lead-modal preview-modal" id="previewModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="previewModalLabel">Preview</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="previewContent" class="team-lead-preview-content">
+                    <!-- Preview content will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a id="downloadPreviewBtn" class="btn btn-success" download>
+                    <i class="fas fa-download me-2"></i>Download
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bug Section Template -->
+<template id="bugTemplate">
+    <div class="team-lead-bug-section">
+        <div class="team-lead-bug-header">
+            <h6 class="mb-0">Bug #<span class="bug-number">1</span></h6>
+            <button type="button" class="team-lead-remove-bug">
+                <i class="fas fa-times"></i> Remove
+            </button>
+        </div>
+        <div class="row">
+            <div class="col-md-12 mb-3">
+                <label class="team-lead-form-label">Bug Title *</label>
+                <input type="text" class="form-control bug-title" name="bugTitles" required placeholder="Enter a descriptive title for the bug">
+                <div class="validation-error">Please enter a bug title</div>
+            </div>
+            <div class="col-md-12 mb-3">
+                <label class="team-lead-form-label">Bug Description *</label>
+                <textarea class="form-control bug-description" name="bugDescriptions" required rows="3" placeholder="Describe the bug in detail..."></textarea>
+                <div class="validation-error">Please enter a bug description</div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="team-lead-form-label">Severity *</label>
+                <select class="form-control bug-severity" name="severities" required>
+                    <option value="">Select Severity</option>
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                </select>
+                <div class="validation-error">Please select severity</div>
+            </div>
+            <div class="col-md-12 mb-3">
+                <label class="team-lead-form-label">Attachments (Optional)</label>
+                <div class="team-lead-file-input-container">
+                    <div class="team-lead-file-input" role="button" tabindex="0">
+                        <i class="fas fa-cloud-upload-alt fa-2x mb-2"></i>
+                        <p class="mb-1">Click to upload files</p>
+                        <small class="text-muted">Supports: Images, Excel, Word, PDF (Max 10MB each)</small>
+                    </div>
+                    <input type="file" class="d-none bug-attachments" multiple
+                           accept=".jpg,.jpeg,.png,.gif,.bmp,.xlsx,.xls,.docx,.doc,.pdf">
+                    <small class="form-text text-muted">You can select multiple files</small>
+                </div>
+                <div class="team-lead-file-list"></div>
+            </div>
+        </div>
+    </div>
+</template>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+        // Toast notification function
+        function showToast(type, title, message, duration = 2000) {
+            const toastContainer = document.getElementById('toastContainer');
+            const toastId = 'toast-' + Date.now();
+
+            const toastTypes = {
+                'success': { icon: 'fa-check-circle', color: 'success' },
+                'error': { icon: 'fa-exclamation-triangle', color: 'error' },
+                'warning': { icon: 'fa-exclamation-circle', color: 'warning' },
+                'info': { icon: 'fa-info-circle', color: 'info' }
+            };
+
+            const toastConfig = toastTypes[type] || toastTypes['info'];
+
+            const toastHtml = `
+                        <div class="team-lead-toast team-lead-toast-${toastConfig.color}" id="${toastId}">
+                            <div class="team-lead-toast-progress"></div>
+                            <div class="team-lead-toast-header">
+                                <div class="team-lead-toast-icon">
+                                    <i class="fas ${toastConfig.icon}"></i>
+                                </div>
+                                <h6 class="team-lead-toast-title">${title}</h6>
+                                <button type="button" class="team-lead-toast-close" onclick="closeToast('${toastId}')">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="team-lead-toast-body">
+                                ${message}
+                            </div>
+                        </div>
+                    `;
+
+            toastContainer.insertAdjacentHTML('beforeend', toastHtml);
+
+            // Auto dismiss after duration
+            setTimeout(() => {
+                closeToast(toastId);
+            }, duration);
+
+            return toastId;
+        }
+
+        function closeToast(toastId) {
+            const toast = document.getElementById(toastId);
+            if (toast) {
+                toast.classList.add('hiding');
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.parentNode.removeChild(toast);
+                    }
+                }, 300);
+            }
+        }
+
+        // Celebration functions
+        function showCelebration(crfId, crfName) {
+            const overlay = document.getElementById('celebrationOverlay');
+            const crfNameElement = document.getElementById('celebratedCrfName');
+            const crfIdElement = document.getElementById('celebratedCrfId');
+
+            crfNameElement.textContent = crfName;
+            crfIdElement.textContent = 'CRF-' + crfId;
+
+            overlay.classList.add('active');
+        }
+
+        function hideCelebration() {
+            const overlay = document.getElementById('celebrationOverlay');
+            overlay.classList.remove('active');
+        }
+
+        // Main initialization
+        document.addEventListener('DOMContentLoaded', function () {
+            // Check TempData and show toasts
+        @if (TempData["Success"] != null)
+        {
+            <text>
+                    showToast('success', 'Success', '@Html.Raw(TempData["Success"])');
+            </text>
+        }
+
+        @if (TempData["Error"] != null)
+        {
+            <text>
+                    showToast('error', 'Error', '@Html.Raw(TempData["Error"])');
+            </text>
+        }
+
+        @if (TempData["Warning"] != null)
+        {
+            <text>
+                    showToast('warning', 'Warning', '@Html.Raw(TempData["Warning"])');
+            </text>
+        }
+
+                    // Search and filter functionality
+                    const searchBox = document.getElementById('searchBox');
+            const statusFilter = document.getElementById('statusFilter');
+            const priorityFilter = document.getElementById('priorityFilter');
+            const tiles = document.querySelectorAll('.team-lead-dashboard-crf-tile');
+
+            function applyFilter() {
+                const searchText = searchBox.value.toLowerCase();
+                const statusValue = statusFilter.value;
+                const priorityValue = priorityFilter.value;
+
+                tiles.forEach(tile => {
+                    const text = tile.textContent.toLowerCase();
+                    const status = tile.dataset.status;
+                    const priority = tile.dataset.priority;
+
+                    const matchesSearch = !searchText || text.includes(searchText);
+                    const matchesStatus = !statusValue || status === statusValue;
+                    const matchesPriority = !priorityValue || priority === priorityValue;
+
+                    tile.style.display = (matchesSearch && matchesStatus && matchesPriority) ? '' : 'none';
+                });
+            }
+
+            searchBox.addEventListener('input', applyFilter);
+            statusFilter.addEventListener('change', applyFilter);
+            priorityFilter.addEventListener('change', applyFilter);
+
+            // Check if we should show celebration from previous close action
+            const celebratedCrfId = sessionStorage.getItem('celebratedCrfId');
+            const celebratedCrfName = sessionStorage.getItem('celebratedCrfName');
+
+            if (celebratedCrfId && celebratedCrfName) {
+                showCelebration(celebratedCrfId, celebratedCrfName);
+                sessionStorage.removeItem('celebratedCrfId');
+                sessionStorage.removeItem('celebratedCrfName');
+            }
+
+            // Store Select2 instances for proper management
+            let select2Instances = {};
+
+            // Initialize Select2 with proper configuration for assign modal
+            function initializeSelect2(modalId) {
+                const developerSelect = $('#developerEmpCodes-' + modalId);
+                const testerSelect = $('#testerEmpCodes-' + modalId);
+                const modalElement = $('#assignModal-' + modalId);
+
+                // Destroy existing instances if any
+                if (select2Instances['developer-' + modalId]) {
+                    select2Instances['developer-' + modalId].destroy();
+                }
+                if (select2Instances['tester-' + modalId]) {
+                    select2Instances['tester-' + modalId].destroy();
+                }
+
+                // Initialize new instances with proper dropdownParent
+                try {
+                    select2Instances['developer-' + modalId] = developerSelect.select2({
+                        placeholder: "Select developers",
+                        allowClear: true,
+                        width: '100%',
+                        dropdownParent: modalElement,
+                        closeOnSelect: false
+                    });
+
+                    select2Instances['tester-' + modalId] = testerSelect.select2({
+                        placeholder: "Select testers",
+                        allowClear: true,
+                        width: '100%',
+                        dropdownParent: modalElement,
+                        closeOnSelect: false,
+                        templateSelection: function (data) {
+                            if (data.element && $(data.element).data('is-current') === 'true') {
+                                return $('<span class="team-lead-self-selected-option">' + data.text + '</span>');
+                            }
+                            return data.text;
+                        }
+                    });
+
+                    // Check for self-selection
+                    testerSelect.on('change', function () {
+                        const selectedValues = $(this).val() || [];
+                        const currentUserOption = $(this).find('option[data-is-current="true"]');
+                        const isSelfSelected = selectedValues.includes(currentUserOption.val());
+
+                        const warningDiv = $('#selfSelectionWarning-' + modalId);
+                        const selfAssignedInput = $('#isSelfAssigned-' + modalId);
+
+                        if (isSelfSelected) {
+                            warningDiv.show();
+                            selfAssignedInput.val('true');
+                        } else {
+                            warningDiv.hide();
+                            selfAssignedInput.val('false');
+                        }
+                    });
+                } catch (error) {
+                    console.error('Error initializing Select2:', error);
+                }
+            }
+
+            // Assign button click handler with better modal handling
+            $('.assign-btn').on('click', function (e) {
+                e.stopPropagation();
+                var crfId = $(this).data('crf-id');
+                var modalId = '#assignModal-' + crfId;
+
+                try {
+                    // Initialize Select2 when modal is about to be shown
+                    $(modalId).on('shown.bs.modal', function () {
+                        setTimeout(() => {
+                            initializeSelect2(crfId);
+                        }, 100);
+                    });
+
+                    // Clean up when modal is hidden
+                    $(modalId).on('hidden.bs.modal', function () {
+                        // Destroy Select2 instances
+                        if (select2Instances['developer-' + crfId]) {
+                            select2Instances['developer-' + crfId].destroy();
+                        }
+                        if (select2Instances['tester-' + crfId]) {
+                            select2Instances['tester-' + crfId].destroy();
+                        }
+                        $(this).off('shown.bs.modal hidden.bs.modal');
+                    });
+
+                    $(modalId).modal('show');
+                } catch (e) {
+                    console.error('Error showing modal: ' + e.message);
+                }
+            });
+
+            // Set default dates when assign modal is shown
+            $(document).on('show.bs.modal', '[id^="assignModal-"]', function () {
+                var today = new Date().toISOString().split('T')[0];
+                var tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 7);
+                var nextWeek = tomorrow.toISOString().split('T')[0];
+
+                // Set default dates
+                $(this).find('input[type="date"][name="DevelopmentStartDate"]').val(today);
+                $(this).find('input[type="date"][name="TargetDevelopmentEndDate"]').val(nextWeek);
+                $(this).find('input[type="date"][name="TargetLiveAndClosedDate"]').val(nextWeek);
+            });
+
+            // Close CRF button click handler
+            $('.close-crf-btn').on('click', function (e) {
+                e.stopPropagation();
+                var crfId = $(this).data('crf-id');
+                var crfName = $(this).data('crf-name');
+                var modalId = '#closeCrfModal-' + crfId;
+
+                try {
+                    $(modalId).modal('show');
+                } catch (e) {
+                    console.error('Error showing close confirmation modal: ' + e.message);
+                }
+            });
+
+            // Form submission validation
+            $('form[id^="assignForm-"]').on('submit', function (e) {
+                var form = $(this);
+                var crfId = form.find('input[name="CRFId"]').val();
+                var developerSelect = form.find('select[name="developerEmpCodes"]');
+                var testerSelect = form.find('select[name="testerEmpCodes"]');
+                var developerValues = developerSelect.val() || [];
+                var testerValues = testerSelect.val() || [];
+
+                if (developerValues.length === 0 && testerValues.length === 0) {
+                    e.preventDefault();
+                    showToast('error', 'Validation Error', 'Please select at least one developer or tester.');
+                    return false;
+                }
+
+                return true;
+            });
+
+            // Close CRF form submission - store for celebration
+            $('form[id^="closeForm-"]').on('submit', function (e) {
+                var form = $(this);
+                var crfId = form.find('input[name="id"]').val();
+                var crfName = form.find('input[name="crfName"]').val();
+
+                sessionStorage.setItem('celebratedCrfId', crfId);
+                sessionStorage.setItem('celebratedCrfName', crfName);
+            });
+
+            // Open team lead detail in partial view
+            function openTeamLeadDetail(crfId) {
+                const pane = document.getElementById('detailPane');
+                const content = document.getElementById('detailContent');
+                content.innerHTML = '<div class="text-center p-4"><i class="fas fa-spinner fa-spin fa-2x"></i> Loading...</div>';
+                pane.classList.add('active');
+
+                try {
+                    fetch('@Url.Action("DetailsPartial", "CRF")/' + crfId + '?pane=true', {
+                        method: 'GET',
+                        headers: { 'Accept': 'text/html' }
+                    })
+                        .then(res => {
+                            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                            return res.text();
+                        })
+                        .then(html => {
+                            content.innerHTML = html;
+                        })
+                        .catch(err => {
+                            console.error(err);
+                            content.innerHTML = `<div class="alert alert-danger m-4">Could not load details: ${err.message}</div>`;
+                        });
+                } catch (err) {
+                    console.error(err);
+                    content.innerHTML = `<div class="alert alert-danger m-4">Failed to load details: ${err.message}</div>`;
+                }
+            }
+
+            // Make openTeamLeadDetail function available globally
+            window.openTeamLeadDetail = openTeamLeadDetail;
+
+            // Tester Functionality
+            let bugCount = 0;
+            let currentBugIndex = 0;
+            let currentCrfStatus = null;
+
+            // Initialize bug report modal when shown
+            document.getElementById('bugReportModal').addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+                const crfId = button.getAttribute('data-crfid');
+                currentCrfStatus = button.getAttribute('data-crfstatus');
+                document.getElementById('crfId').value = crfId;
+
+                // Check if user is Team Lead for this CRF
+                const tile = $('.team-lead-dashboard-crf-tile[data-id="' + crfId + '"]');
+                const teamLeadCode = tile.data('teamlead');
+                const currentEmpCode = '@currentEmpCode';
+                const teamLeadWarning = document.getElementById('teamLeadWarning');
+
+                if (teamLeadCode && teamLeadCode.toUpperCase() === currentEmpCode.toUpperCase()) {
+                    teamLeadWarning.style.display = 'block';
+                } else {
+                    teamLeadWarning.style.display = 'none';
+                }
+
+                // Show/hide UAT checkbox based on CRF status
+                const uatCheckboxContainer = document.getElementById('uatCheckboxContainer');
+                const uatCheckbox = document.getElementById('uatCheckbox');
+                const foundDuringUATField = document.getElementById('foundDuringUAT');
+                if (currentCrfStatus === 'UAT Pending') {
+                    uatCheckboxContainer.style.display = 'flex';
+                    uatCheckbox.checked = true;
+                    foundDuringUATField.value = 'true';
+                    document.getElementById('bugReportModalLabel').innerHTML = '<i class="fas fa-bug"></i> Report UAT Bugs';
+                } else {
+                    uatCheckboxContainer.style.display = 'none';
+                    uatCheckbox.checked = false;
+                    foundDuringUATField.value = 'false';
+                    document.getElementById('bugReportModalLabel').innerHTML = '<i class="fas fa-bug"></i> Report Bugs';
+                }
+
+                // Reset and add first bug section
+                bugCount = 0;
+                currentBugIndex = 0;
+                document.getElementById('bugsContainer').innerHTML = '';
+                addBugSection();
+
+                // Reset form validation
+                document.querySelectorAll('.validation-error').forEach(error => {
+                    error.style.display = 'none';
+                });
+                document.querySelectorAll('.is-invalid').forEach(input => {
+                    input.classList.remove('is-invalid');
+                });
+            });
+
+            // UAT checkbox change handler
+            document.getElementById('uatCheckbox').addEventListener('change', function () {
+                document.getElementById('foundDuringUAT').value = this.checked ? 'true' : 'false';
+            });
+
+            // Add bug section
+            function addBugSection() {
+                const template = document.getElementById('bugTemplate');
+                const clone = template.content.cloneNode(true);
+
+                const bugNumber = bugCount + 1;
+                clone.querySelector('.bug-number').textContent = bugNumber;
+
+                const bugIndex = currentBugIndex;
+                setupFileInput(clone, bugIndex);
+
+                clone.querySelector('.team-lead-remove-bug').addEventListener('click', function () {
+                    removeBugSection(this);
+                });
+
+                document.getElementById('bugsContainer').appendChild(clone);
+                bugCount++;
+                currentBugIndex++;
+            }
+
+            // Setup file input for a bug section
+            function setupFileInput(section, bugIndex) {
+                const fileInputContainer = section.querySelector('.team-lead-file-input-container');
+                const fileInputDisplay = section.querySelector('.team-lead-file-input');
+                const fileInput = section.querySelector('.bug-attachments');
+                const fileList = section.querySelector('.team-lead-file-list');
+
+                fileInput.name = `attachments_${bugIndex}`;
+
+                fileInputDisplay.addEventListener('click', function () {
+                    fileInput.click();
+                });
+
+                fileInput.addEventListener('change', function (e) {
+                    updateFileList(this, fileList, fileInputDisplay);
+                });
+
+                fileInputDisplay.addEventListener('dragover', function (e) {
+                    e.preventDefault();
+                    this.style.borderColor = '#2563EB';
+                    this.style.background = 'rgba(37, 99, 235, 0.05)';
+                });
+
+                fileInputDisplay.addEventListener('dragleave', function (e) {
+                    e.preventDefault();
+                    this.style.borderColor = '';
+                    this.style.background = '';
+                });
+
+                fileInputDisplay.addEventListener('drop', function (e) {
+                    e.preventDefault();
+                    this.style.borderColor = '';
+                    this.style.background = '';
+                    if (e.dataTransfer.files.length > 0) {
+                        fileInput.files = e.dataTransfer.files;
+                        updateFileList(fileInput, fileList, fileInputDisplay);
+                    }
+                });
+            }
+
+            // Remove bug section
+            function removeBugSection(button) {
+                if (bugCount > 1) {
+                    const section = button.closest('.team-lead-bug-section');
+                    section.remove();
+                    bugCount--;
+                    renumberBugSections();
+                } else {
+                    showToast('warning', 'Warning', 'You must have at least one bug section.');
+                }
+            }
+
+            // Renumber bug sections after removal
+            function renumberBugSections() {
+                const sections = document.querySelectorAll('.team-lead-bug-section');
+                sections.forEach((section, index) => {
+                    section.querySelector('.bug-number').textContent = index + 1;
+                });
+            }
+
+            // Update file list display
+            function updateFileList(input, fileList, fileInputDisplay) {
+                fileList.innerHTML = '';
+                if (input.files.length > 0) {
+                    fileInputDisplay.classList.add('has-files');
+                    fileInputDisplay.querySelector('p').textContent = `${input.files.length} file(s) selected`;
+                    for (let i = 0; i < input.files.length; i++) {
+                        const file = input.files[i];
+                        const fileItem = document.createElement('div');
+                        fileItem.className = 'team-lead-file-item';
+                        fileItem.innerHTML = `
+                                    <span><i class="fas fa-file"></i> ${file.name} (${formatFileSize(file.size)})</span>
+                                    <span class="team-lead-file-remove" data-index="${i}">
+                                        <i class="fas fa-times"></i>
+                                    </span>
+                                `;
+                        fileList.appendChild(fileItem);
+                    }
+
+                    fileList.querySelectorAll('.team-lead-file-remove').forEach(removeBtn => {
+                        removeBtn.addEventListener('click', function (e) {
+                            e.stopPropagation();
+                            const index = parseInt(this.getAttribute('data-index'));
+                            removeFile(input, index, fileList, fileInputDisplay);
+                        });
+                    });
+                } else {
+                    fileInputDisplay.classList.remove('has-files');
+                    fileInputDisplay.querySelector('p').textContent = 'Click to upload files';
+                }
+            }
+
+            // Remove individual file
+            function removeFile(input, index, fileList, fileInputDisplay) {
+                const dt = new DataTransfer();
+                const files = input.files;
+                for (let i = 0; i < files.length; i++) {
+                    if (i !== index) {
+                        dt.items.add(files[i]);
+                    }
+                }
+                input.files = dt.files;
+                updateFileList(input, fileList, fileInputDisplay);
+            }
+
+            // Format file size
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            // Add event listeners for bug reporting
+            document.getElementById('addBugBtn').addEventListener('click', addBugSection);
+
+            // Submit bugs button click handler
+            document.getElementById('submitBugsBtn').addEventListener('click', function () {
+                submitBugs();
+            });
+
+            // Main submit function for multiple bugs
+            async function submitBugs() {
+                document.querySelectorAll('.validation-error').forEach(error => {
+                    error.style.display = 'none';
+                });
+                document.querySelectorAll('.is-invalid').forEach(input => {
+                    input.classList.remove('is-invalid');
+                });
+
+                const bugSections = document.querySelectorAll('.team-lead-bug-section');
+                let isValid = true;
+                let hasAtLeastOneBug = false;
+
+                bugSections.forEach((section, index) => {
+                    const title = section.querySelector('.bug-title').value.trim();
+                    const description = section.querySelector('.bug-description').value.trim();
+                    const severity = section.querySelector('.bug-severity').value;
+                    let sectionValid = true;
+
+                    if (!title) {
+                        showValidationError(section.querySelector('.bug-title'), 'Please enter a bug title');
+                        sectionValid = false;
+                    }
+                    if (!description) {
+                        showValidationError(section.querySelector('.bug-description'), 'Please enter a bug description');
+                        sectionValid = false;
+                    }
+                    if (!severity) {
+                        showValidationError(section.querySelector('.bug-severity'), 'Please select severity');
+                        sectionValid = false;
+                    }
+
+                    if (sectionValid) {
+                        hasAtLeastOneBug = true;
+                    } else {
+                        isValid = false;
+                    }
+                });
+
+                if (!hasAtLeastOneBug) {
+                    showToast('error', 'Validation Error', 'Please add at least one bug with all required fields filled.');
+                    return;
+                }
+
+                if (!isValid) {
+                    showToast('error', 'Validation Error', 'Please fix the validation errors before submitting.');
+                    return;
+                }
+
+                const submitBtn = document.getElementById('submitBugsBtn');
+                const originalText = submitBtn.innerHTML;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+                submitBtn.disabled = true;
+
+                try {
+                    const form = document.getElementById('bugReportForm');
+                    const formData = new FormData(form);
+
+                    const response = await fetch('@Url.Action("SubmitMultipleBugs", "CRF")', {
+                        method: 'POST',
+                        headers: {
+                            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                        },
+                        body: formData
+                    });
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        console.error('Response error:', errorText);
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    console.log('Response data:', result);
+
+                    if (result.success) {
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('bugReportModal'));
+                        modal.hide();
+
+                        // Show success toast
+                        showToast('success', 'Success', `${result.message}${result.foundDuringUAT ? ' (UAT Bugs)' : ''}`);
+
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 2000);
+                    } else {
+                        showToast('error', 'Error', result.message + (result.details ? '\n' + result.details : ''));
+                        submitBtn.innerHTML = originalText;
+                        submitBtn.disabled = false;
+                    }
+                } catch (error) {
+                    console.error('Submission error:', error);
+                    showToast('error', 'Error', 'Failed to submit bugs: ' + error.message);
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                }
+            }
+
+            function showValidationError(input, message) {
+                input.classList.add('is-invalid');
+                const errorDiv = input.nextElementSibling;
+                if (errorDiv && errorDiv.classList.contains('validation-error')) {
+                    errorDiv.textContent = message;
+                    errorDiv.style.display = 'block';
+                }
+            }
+
+            // Bug Reports Modal Functionality
+            const bugReportsModal = document.getElementById('bugReportsModal');
+            let currentViewCrfId = null;
+            let currentViewCrfStatus = null;
+
+            bugReportsModal.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+                currentViewCrfId = button.getAttribute('data-crfid');
+                const crfName = button.getAttribute('data-crfname');
+                currentViewCrfStatus = button.getAttribute('data-crfstatus');
+
+                document.getElementById('modalCrfName').textContent = crfName;
+                document.getElementById('refreshBugsBtn').style.display = 'inline-block';
+
+                loadBugReportsForView(currentViewCrfId);
+            });
+
+            bugReportsModal.addEventListener('hide.bs.modal', function () {
+                currentViewCrfId = null;
+                currentViewCrfStatus = null;
+            });
+
+            // Refresh button click handler
+            document.getElementById('refreshBugsBtn').addEventListener('click', function () {
+                if (currentViewCrfId) {
+                    loadBugReportsForView(currentViewCrfId);
+                }
+            });
+
+            // Function to load and display bug reports
+            async function loadBugReportsForView(crfId) {
+                const contentDiv = document.getElementById('bugReportsContent');
+                try {
+                    contentDiv.innerHTML = `
+                                <div class="text-center p-4">
+                                    <i class="fas fa-spinner fa-spin fa-2x"></i>
+                                    <p>Loading bug reports...</p>
+                                </div>
+                            `;
+
+                    const response = await fetch('@Url.Action("GetBugReports", "CRF")?crfId=' + crfId);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const html = await response.text();
+                    contentDiv.innerHTML = html;
+
+                    // Hide any "Mark Fixed" buttons
+                    contentDiv.querySelectorAll('.btn-mark-fixed, button[onclick*="MarkFixed"], .mark-fixed, button').forEach(btn => {
+                        if (btn.textContent.trim().toLowerCase().includes('mark fixed') || btn.textContent.trim().toLowerCase().includes('fixed')) {
+                            btn.style.display = 'none';
+                        }
+                    });
+
+                    // Update bug count badge
+                    const bugCount = contentDiv.querySelectorAll('.team-lead-bug-report-card, div[role="bug"], .bug-item').length;
+                    const bugCountBadge = document.getElementById('modalBugCount');
+                    bugCountBadge.textContent = `${bugCount} bug(s)`;
+                    bugCountBadge.style.display = bugCount > 0 ? 'inline-block' : 'none';
+
+                    // Set up attachment preview functionality
+                    setupAttachmentPreview();
+                } catch (error) {
+                    console.error('Error loading bug reports:', error);
+                    contentDiv.innerHTML = `
+                                <div class="team-lead-empty-state">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <h5>Failed to load bug reports</h5>
+                                    <p>Please try again or contact support if the problem persists.</p>
+                                    <button class="team-lead-btn team-lead-btn-primary mt-3" onclick="loadBugReportsForView('${crfId}')">
+                                        <i class="fas fa-redo me-2"></i>Try Again
+                                    </button>
+                                </div>
+                            `;
+                }
+            }
+
+            // Function to set up attachment preview functionality
+            function setupAttachmentPreview() {
+                document.querySelectorAll('.btn-preview').forEach(btn => {
+                    btn.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        const attachmentId = this.getAttribute('data-attachment-id');
+                        if (attachmentId) {
+                            fetch('@Url.Action("GetAttachmentInfo", "CRF")?attachmentId=' + attachmentId)
+                                .then(response => {
+                                    if (!response.ok) {
+                                        throw new Error(`HTTP error! status: ${response.status}`);
+                                    }
+                                    return response.json();
+                                })
+                                .then(data => {
+                                    if (data.success) {
+                                        const fileUrl = '@Url.Action("DownloadBugAttachment", "CRF")?attachmentId=' + attachmentId;
+                                        const fileName = data.fileName;
+                                        const fileType = data.fileType;
+                                        openPreviewModal(fileUrl, fileName, fileType);
+                                    } else {
+                                        downloadAttachment(attachmentId, 'attachment');
+                                    }
+                                })
+                                .catch(error => {
+                                    console.error('Error getting attachment info:', error);
+                                    downloadAttachment(attachmentId, 'attachment');
+                                });
+                        }
+                    });
+                });
+
+                document.querySelectorAll('.btn-view').forEach(btn => {
+                    btn.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        const fileUrl = this.getAttribute('href');
+                        window.open(fileUrl, '_blank');
+                    });
+                });
+
+                // Setup download buttons
+                document.querySelectorAll('.btn-download').forEach(btn => {
+                    btn.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        const attachmentId = this.getAttribute('data-attachment-id');
+                        const fileName = this.getAttribute('data-file-name') || 'attachment';
+                        if (attachmentId) {
+                            downloadAttachment(attachmentId, fileName);
+                        }
+                    });
+                });
+            }
+
+            // Function to open preview modal
+            function openPreviewModal(fileUrl, fileName, fileType) {
+                const previewModal = new bootstrap.Modal(document.getElementById('previewModal'));
+                const previewContent = document.getElementById('previewContent');
+                const previewModalLabel = document.getElementById('previewModalLabel');
+                const downloadBtn = document.getElementById('downloadPreviewBtn');
+
+                previewModalLabel.textContent = `Preview - ${fileName}`;
+                downloadBtn.href = fileUrl;
+                downloadBtn.download = fileName;
+
+                previewContent.innerHTML = '';
+
+                if (fileType.startsWith('image/')) {
+                    const img = document.createElement('img');
+                    img.src = fileUrl;
+                    img.alt = fileName;
+                    img.className = 'team-lead-preview-image';
+                    previewContent.appendChild(img);
+                } else if (fileType === 'application/pdf') {
+                    const iframe = document.createElement('iframe');
+                    iframe.src = fileUrl;
+                    iframe.className = 'team-lead-preview-pdf';
+                    iframe.title = `PDF Preview: ${fileName}`;
+                    previewContent.appendChild(iframe);
+                } else if (fileType.includes('excel') || fileType.includes('spreadsheet') ||
+                    fileType.includes('word') || fileType.includes('document')) {
+                    previewContent.innerHTML = `
+                                <div class="team-lead-preview-unsupported">
+                                    <i class="fas fa-file-excel"></i>
+                                    <h5>Office Document</h5>
+                                    <p>This file type cannot be previewed in the browser.</p>
+                                    <p>Click the download button to open it in the appropriate application.</p>
+                                </div>
+                            `;
+                } else {
+                    previewContent.innerHTML = `
+                                <div class="team-lead-preview-unsupported">
+                                    <i class="fas fa-file"></i>
+                                    <h5>File Preview Unavailable</h5>
+                                    <p>This file type cannot be previewed in the browser.</p>
+                                    <p>Please download the file to view its contents.</p>
+                                </div>
+                            `;
+                }
+
+                previewModal.show();
+            }
+
+            // Helper function for backend download attachment
+            async function downloadAttachment(attachmentId, fileName) {
+                try {
+                    const response = await fetch('@Url.Action("DownloadBugAttachment", "CRF")?attachmentId=' + attachmentId);
+                    if (response.ok) {
+                        const blob = await response.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.style.display = 'none';
+                        a.href = url;
+                        a.download = fileName;
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                    } else {
+                        showToast('error', 'Download Failed', 'Failed to download attachment.');
+                    }
+                } catch (error) {
+                    console.error('Download error:', error);
+                    showToast('error', 'Download Error', 'Error downloading attachment.');
+                }
+            }
+
+            // Make functions available globally
+            window.loadBugReportsForView = loadBugReportsForView;
+            window.openPreviewModal = openPreviewModal;
+            window.showToast = showToast;
+            window.downloadAttachment = downloadAttachment;
+            window.closeToast = closeToast;
+
+            // Prevent tile click when clicking on buttons
+            document.querySelectorAll('.team-lead-dashboard-crf-tile').forEach(tile => {
+                tile.addEventListener('click', (e) => {
+                    if (e.target.closest('.team-lead-dashboard-tile-actions') ||
+                        e.target.closest('.action-button') ||
+                        e.target.closest('.team-lead-btn') ||
+                        e.target.closest('form')) {
+                        return;
+                    }
+                    openTeamLeadDetail(tile.dataset.id);
+                });
+            });
+
+            // Details button click handlers
+            document.querySelectorAll('.details-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const crfId = button.closest('.team-lead-dashboard-crf-tile').dataset.id;
+                    openTeamLeadDetail(crfId);
+                });
+            });
+
+            // Additional prevention for other button clicks
+            document.querySelectorAll('.action-button').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                });
+            });
+        });
+    </script>
+}

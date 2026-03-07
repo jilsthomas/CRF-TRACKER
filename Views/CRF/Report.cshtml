@@ -1,0 +1,1379 @@
+﻿@model CRFTracker.Models.ReportFilterViewModel
+@{
+    ViewData["Title"] = "CRF Reports";
+    var userRole = Model.UserRole;
+}
+
+<div class="reports-container">
+    <!-- Header Section -->
+    <div class="reports-header">
+        <div class="header-content">
+            <div class="header-left">
+                <h1><i class="fas fa-chart-bar"></i>CRF Reports & Analytics</h1>
+                <p class="header-subtitle">Comprehensive reporting and analytics dashboard for Change Request Forms</p>
+            </div>
+            <div class="header-right">
+                <div class="role-indicator">
+                    <div class="role-badge">
+                        <span class="role-icon">
+                            @switch (userRole)
+                            {
+                                case "ADMIN":
+                                    <i class="fas fa-crown"></i>
+                                    break;
+                                case "CTO":
+                                    <i class="fas fa-user-tie"></i>
+                                    break;
+                                case "DEPARTMENTHEAD":
+                                    <i class="fas fa-building"></i>
+                                    break;
+                                case "TEAMLEAD":
+                                    <i class="fas fa-users"></i>
+                                    break;
+                                case "DEVELOPER":
+                                    <i class="fas fa-code"></i>
+                                    break;
+                                case "TESTER":
+                                    <i class="fas fa-bug"></i>
+                                    break;
+                                default:
+                                    <i class="fas fa-user"></i>
+                                    break;
+                            }
+                        </span>
+                        <span class="role-text">@userRole</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="reports-content">
+        <!-- Filters Card -->
+        <div class="filters-card">
+            <div class="card-header">
+                <h3><i class="fas fa-filter"></i> Filter Criteria</h3>
+                <p class="card-subtitle">Refine your report using the filters below</p>
+            </div>
+
+            <div class="card-body">
+                <form method="post" id="reportForm">
+                    @Html.AntiForgeryToken()
+
+                    <!-- Date Range Section -->
+                    <div class="filter-section">
+                        <h5 class="section-title">Date Range</h5>
+                        <div class="date-range-filters">
+                            <div class="date-input-group">
+                                <div class="input-with-icon">
+                                    <i class="fas fa-calendar-alt"></i>
+                                    <input asp-for="StartDate" class="form-control" type="date" />
+                                    <label class="input-label">Start Date</label>
+                                </div>
+                            </div>
+                            <div class="date-input-group">
+                                <div class="input-with-icon">
+                                    <i class="fas fa-calendar-alt"></i>
+                                    <input asp-for="EndDate" class="form-control" type="date" />
+                                    <label class="input-label">End Date</label>
+                                </div>
+                            </div>
+                            <div class="quick-dates">
+                                <button type="button" class="date-btn" data-days="7">Last 7 Days</button>
+                                <button type="button" class="date-btn" data-days="30">Last 30 Days</button>
+                                <button type="button" class="date-btn" data-days="90">Last Quarter</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Main Filters -->
+                    <div class="filter-section">
+                        <h5 class="section-title">CRF Attributes</h5>
+                        <div class="filter-grid">
+                            <!-- Department Filter (Conditional) -->
+                            @if (userRole != "DEPARTMENTHEAD" && userRole != "USER")
+                            {
+                                <div class="filter-group">
+                                    <label asp-for="Department" class="filter-label">
+                                        <i class="fas fa-building"></i> Department
+                                    </label>
+                                    <select asp-for="Department" class="form-select filter-select">
+                                        <option value="">All Departments</option>
+                                        @foreach (var dept in Model.Departments)
+                                        {
+                                            <option value="@dept">@dept</option>
+                                        }
+                                    </select>
+                                </div>
+                            }
+
+                            <!-- Status Filter -->
+                            <div class="filter-group">
+                                <label asp-for="Status" class="filter-label">
+                                    <i class="fas fa-tasks"></i> Status
+                                </label>
+                                <select asp-for="Status" class="form-select filter-select">
+                                    <option value="">All Statuses</option>
+                                    @foreach (var status in Model.Statuses.Distinct())
+                                    {
+                                        <option value="@status">@status</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <!-- Priority Filter -->
+                            <div class="filter-group">
+                                <label asp-for="Priority" class="filter-label">
+                                    <i class="fas fa-flag"></i> Priority
+                                </label>
+                                <select asp-for="Priority" class="form-select filter-select">
+                                    <option value="">All Priorities</option>
+                                    @foreach (var priority in Model.Priorities)
+                                    {
+                                        <option value="@priority">@priority</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <!-- Type Filter -->
+                            <div class="filter-group">
+                                <label asp-for="Type" class="filter-label">
+                                    <i class="fas fa-tag"></i> Type
+                                </label>
+                                <select asp-for="Type" class="form-select filter-select">
+                                    <option value="">All Types</option>
+                                    @foreach (var type in Model.Types)
+                                    {
+                                        <option value="@type">@type</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Employee Search (Conditional) -->
+                    @if (userRole != "USER")
+                    {
+                        <div class="filter-section">
+                            <h5 class="section-title">Employee Search</h5>
+                            <div class="employee-search">
+                                <div class="input-with-icon">
+                                    <i class="fas fa-user"></i>
+                                    <input asp-for="EmployeeCode" class="form-control" placeholder="Search by employee code or name..." />
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Action Buttons -->
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-primary apply-btn">
+                            <i class="fas fa-filter"></i> Apply Filters
+                        </button>
+                        <button type="button" id="resetFilters" class="btn btn-outline reset-btn">
+                            <i class="fas fa-redo"></i> Reset
+                        </button>
+                        @if (Model.ReportData?.Any() == true)
+                        {
+                            <button type="button" id="downloadExcel" class="btn btn-success export-btn">
+                                <i class="fas fa-file-excel"></i> Export to Excel
+                            </button>
+                        }
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        @if (Model.ReportData?.Any() == true)
+        {
+            <div class="results-card">
+                <div class="card-header">
+                    <div class="results-header">
+                        <div class="results-title">
+                            <h3><i class="fas fa-table"></i> Report Results</h3>
+                            <p class="results-count">@Model.ReportData.Count records found</p>
+                        </div>
+                        <div class="status-summary">
+                            @{
+                                var liveCount = Model.ReportData.Count(x => x.Status == "Live and Closed");
+                                var pendingCount = Model.ReportData.Count(x => x.Status == "Pending");
+                                var rejectedCount = Model.ReportData.Count(x => x.Status == "Rejected");
+                                var returnedCount = Model.ReportData.Count(x => x.Status == "Returned");
+                            }
+                            <div class="status-item success">
+                                <span class="status-count">@liveCount</span>
+                                <span class="status-label">Live</span>
+                            </div>
+                            <div class="status-item warning">
+                                <span class="status-count">@pendingCount</span>
+                                <span class="status-label">Pending</span>
+                            </div>
+                            <div class="status-item danger">
+                                <span class="status-count">@rejectedCount</span>
+                                <span class="status-label">Rejected</span>
+                            </div>
+                            <div class="status-item info">
+                                <span class="status-count">@returnedCount</span>
+                                <span class="status-label">Returned</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <div class="table-container">
+                        <table class="reports-table" id="reportTable">
+                            <thead>
+                                <tr>
+                                    <th>CRF ID</th>
+                                    <th>Name</th>
+                                    @if (userRole != "DEPARTMENTHEAD" && userRole != "USER")
+                                    {
+                                        <th>Department</th>
+                                    }
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Created By</th>
+                                    <th>Created Date</th>
+                                    <th>Team Lead</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.ReportData)
+                                {
+                                    <tr>
+                                        <td>
+                                            <span class="crf-id">CRF#@item.CRFId</span>
+                                        </td>
+                                        <td>
+                                            <div class="crf-name" title="@item.Name">@item.Name</div>
+                                        </td>
+                                        @if (userRole != "DEPARTMENTHEAD" && userRole != "USER")
+                                        {
+                                            <td>
+                                                <span class="department-badge">@item.Department</span>
+                                            </td>
+                                        }
+                                        <td>
+                                            <div class="priority-badge @GetPriorityClass(item.Priority)">
+                                                @item.Priority
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="status-badge @GetStatusClass(item.Status)">
+                                                @item.Status
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="user-cell">
+                                                <i class="fas fa-user"></i>
+                                                <span>@item.CreatedByName</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="date-cell">
+                                                <i class="fas fa-calendar"></i>
+                                                <span>@item.CreatedAt.ToString("dd-MMM-yyyy")</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            @if (string.IsNullOrEmpty(item.TeamLead))
+                                            {
+                                                <span class="unassigned">Not Assigned</span>
+                                            }
+                                            else
+                                            {
+                                                <div class="user-cell">
+                                                    <i class="fas fa-user-tie"></i>
+                                                    <span>@item.TeamLead</span>
+                                                </div>
+                                            }
+                                        </td>
+                                        <td>
+                                            <a href="@Url.Action("Details", new { id = item.CRFId })"
+                                               class="action-btn view-btn"
+                                               title="View Details"
+                                               data-bs-toggle="tooltip">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+        else if (ViewContext.HttpContext.Request.Method == "POST")
+        {
+            <div class="empty-results-card">
+                <div class="empty-content">
+                    <div class="empty-icon">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <h3>No Matching Records Found</h3>
+                    <p>No CRFs match the specified filter criteria. Try adjusting your search parameters.</p>
+                    <button type="button" id="resetFiltersBottom" class="btn btn-primary">
+                        <i class="fas fa-redo"></i> Reset Filters
+                    </button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="welcome-card">
+                <div class="welcome-content">
+                    <div class="welcome-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h2>Welcome to CRF Reports</h2>
+                    <p class="welcome-text">Use the filters above to generate customized reports and analytics based on your role: <strong>@userRole</strong></p>
+
+                    <div class="welcome-features">
+                        <div class="feature">
+                            <div class="feature-icon">
+                                <i class="fas fa-filter"></i>
+                            </div>
+                            <h4>Advanced Filtering</h4>
+                            <p>Filter CRFs by date, department, status, priority, type, and more</p>
+                        </div>
+                        <div class="feature">
+                            <div class="feature-icon">
+                                <i class="fas fa-file-excel"></i>
+                            </div>
+                            <h4>Excel Export</h4>
+                            <p>Export filtered reports to Excel for further analysis</p>
+                        </div>
+                        <div class="feature">
+                            <div class="feature-icon">
+                                <i class="fas fa-eye"></i>
+                            </div>
+                            <h4>Detailed Insights</h4>
+                            <p>View comprehensive details of each CRF with a single click</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        /* Reports Container */
+        .reports-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            height: 100%;
+            min-height: 0;
+            overflow-y: auto;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        /* Header Section */
+        .reports-header {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            border: 1px solid var(--border-primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 20px;
+        }
+
+        .header-left h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+            .header-left h1 i {
+                color: var(--accent-primary);
+                font-size: 22px;
+            }
+
+        .header-subtitle {
+            font-size: 14px;
+            color: var(--text-tertiary);
+            margin: 0;
+        }
+
+        .role-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .role-icon {
+            color: var(--accent-primary);
+            font-size: 14px;
+        }
+
+        /* Filters Card */
+        .filters-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 24px;
+        }
+
+            .filters-card .card-header {
+                padding: 20px 24px;
+                border-bottom: 1px solid var(--border-primary);
+                background: var(--bg-tertiary);
+                border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+            }
+
+                .filters-card .card-header h3 {
+                    font-size: 18px;
+                    font-weight: 600;
+                    color: var(--text-primary);
+                    margin: 0;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                }
+
+                    .filters-card .card-header h3 i {
+                        color: var(--accent-primary);
+                    }
+
+        .card-subtitle {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            margin: 4px 0 0 0;
+        }
+
+        .filters-card .card-body {
+            padding: 24px;
+        }
+
+        /* Filter Sections */
+        .filter-section {
+            margin-bottom: 28px;
+        }
+
+            .filter-section:last-child {
+                margin-bottom: 0;
+            }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+        /* Date Range */
+        .date-range-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: flex-end;
+        }
+
+        .date-input-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .input-with-icon {
+            position: relative;
+        }
+
+            .input-with-icon i {
+                position: absolute;
+                left: 14px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: var(--text-tertiary);
+                font-size: 14px;
+                z-index: 2;
+            }
+
+            .input-with-icon input,
+            .input-with-icon select {
+                padding-left: 40px !important;
+            }
+
+        .input-label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-tertiary);
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .quick-dates {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .date-btn {
+            padding: 8px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+            .date-btn:hover {
+                background: var(--bg-hover);
+                color: var(--text-primary);
+                border-color: var(--border-accent);
+            }
+
+            .date-btn.active {
+                background: var(--accent-primary);
+                color: white;
+                border-color: var(--accent-primary);
+            }
+
+        /* Filter Grid */
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+            .filter-label i {
+                color: var(--accent-primary);
+                font-size: 12px;
+            }
+
+        .filter-select {
+            height: 44px;
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 14px;
+            padding: 0 16px;
+            transition: all 0.3s ease;
+        }
+
+            .filter-select:focus {
+                border-color: var(--accent-primary);
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+                outline: none;
+            }
+
+        /* Employee Search */
+        .employee-search .input-with-icon input {
+            height: 44px;
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 14px;
+            padding-left: 40px;
+            transition: all 0.3s ease;
+        }
+
+            .employee-search .input-with-icon input:focus {
+                border-color: var(--accent-primary);
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+                outline: none;
+            }
+
+            .employee-search .input-with-icon input::placeholder {
+                color: var(--text-muted);
+            }
+
+        /* Action Buttons */
+        .filter-actions {
+            display: flex;
+            gap: 12px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-primary);
+        }
+
+        .apply-btn, .export-btn, .reset-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 24px;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 14px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .apply-btn {
+            background: var(--accent-gradient);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+
+            .apply-btn:hover {
+                transform: translateY(-1px);
+                box-shadow: var(--shadow-md);
+                background: linear-gradient(135deg, var(--accent-hover), #1E40AF);
+            }
+
+        .export-btn {
+            background: linear-gradient(135deg, #10B981, #059669);
+            color: white;
+            box-shadow: var(--shadow-sm);
+            margin-left: auto;
+        }
+
+            .export-btn:hover {
+                transform: translateY(-1px);
+                box-shadow: var(--shadow-md);
+                background: linear-gradient(135deg, #059669, #047857);
+            }
+
+            .export-btn:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+                transform: none !important;
+            }
+
+        .reset-btn {
+            background: transparent;
+            border: 1px solid var(--border-primary);
+            color: var(--text-secondary);
+        }
+
+            .reset-btn:hover {
+                background: var(--bg-hover);
+                color: var(--text-primary);
+                border-color: var(--border-accent);
+            }
+
+        /* Results Card */
+        .results-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+        }
+
+            .results-card .card-header {
+                padding: 20px 24px;
+                border-bottom: 1px solid var(--border-primary);
+                background: var(--bg-tertiary);
+                border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+            }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .results-title h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+            .results-title h3 i {
+                color: var(--accent-primary);
+            }
+
+        .results-count {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            margin: 4px 0 0 0;
+        }
+
+        .status-summary {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .status-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: var(--radius-md);
+            min-width: 70px;
+        }
+
+            .status-item.success {
+                background: var(--success-light);
+                border: 1px solid rgba(16, 185, 129, 0.2);
+            }
+
+            .status-item.warning {
+                background: var(--warning-light);
+                border: 1px solid rgba(245, 158, 11, 0.2);
+            }
+
+            .status-item.danger {
+                background: var(--danger-light);
+                border: 1px solid rgba(239, 68, 68, 0.2);
+            }
+
+            .status-item.info {
+                background: var(--info-light);
+                border: 1px solid rgba(14, 165, 233, 0.2);
+            }
+
+        .status-count {
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .status-item.success .status-count {
+            color: var(--success-primary);
+        }
+
+        .status-item.warning .status-count {
+            color: var(--warning-primary);
+        }
+
+        .status-item.danger .status-count {
+            color: var(--danger-primary);
+        }
+
+        .status-item.info .status-count {
+            color: var(--info-primary);
+        }
+
+        .status-label {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            margin-top: 4px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .results-card .card-body {
+            padding: 0;
+        }
+
+        /* Table Container */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+        }
+
+        /* Reports Table */
+        .reports-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1000px;
+        }
+
+            .reports-table thead {
+                background: var(--bg-tertiary);
+                position: sticky;
+                top: 0;
+                z-index: 10;
+            }
+
+            .reports-table th {
+                padding: 16px;
+                text-align: left;
+                font-size: 13px;
+                font-weight: 600;
+                color: var(--text-secondary);
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                border-bottom: 1px solid var(--border-primary);
+                white-space: nowrap;
+            }
+
+            .reports-table tbody tr {
+                border-bottom: 1px solid var(--border-primary);
+                transition: background 0.2s ease;
+            }
+
+                .reports-table tbody tr:hover {
+                    background: var(--bg-hover);
+                }
+
+            .reports-table td {
+                padding: 16px;
+                vertical-align: middle;
+                font-size: 14px;
+                color: var(--text-primary);
+                white-space: nowrap;
+            }
+
+        /* Table Cell Styles */
+        .crf-id {
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-weight: 600;
+            color: var(--accent-primary);
+            font-size: 13px;
+        }
+
+        .crf-name {
+            max-width: 250px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .department-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .priority-badge, .status-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+            .priority-badge.high {
+                background: var(--danger-light);
+                color: var(--danger-primary);
+                border: 1px solid rgba(239, 68, 68, 0.2);
+            }
+
+            .priority-badge.medium {
+                background: var(--warning-light);
+                color: var(--warning-primary);
+                border: 1px solid rgba(245, 158, 11, 0.2);
+            }
+
+            .priority-badge.low {
+                background: var(--success-light);
+                color: var(--success-primary);
+                border: 1px solid rgba(16, 185, 129, 0.2);
+            }
+
+            .status-badge.live {
+                background: var(--success-light);
+                color: var(--success-primary);
+                border: 1px solid rgba(16, 185, 129, 0.2);
+            }
+
+            .status-badge.pending {
+                background: var(--warning-light);
+                color: var(--warning-primary);
+                border: 1px solid rgba(245, 158, 11, 0.2);
+            }
+
+            .status-badge.rejected {
+                background: var(--danger-light);
+                color: var(--danger-primary);
+                border: 1px solid rgba(239, 68, 68, 0.2);
+            }
+
+            .status-badge.returned {
+                background: var(--info-light);
+                color: var(--info-primary);
+                border: 1px solid rgba(14, 165, 233, 0.2);
+            }
+
+        .user-cell, .date-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .user-cell i, .date-cell i {
+                color: var(--text-tertiary);
+                font-size: 13px;
+            }
+
+        .unassigned {
+            color: var(--text-tertiary);
+            font-style: italic;
+            font-size: 13px;
+        }
+
+        .action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+            .action-btn:hover {
+                background: var(--accent-primary);
+                border-color: var(--accent-primary);
+                color: white;
+                transform: translateY(-1px);
+            }
+
+        /* Empty Results */
+        .empty-results-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            padding: 60px 40px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .empty-content {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .empty-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--bg-tertiary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+            border: 1px solid var(--border-primary);
+        }
+
+            .empty-icon i {
+                font-size: 32px;
+                color: var(--text-tertiary);
+            }
+
+        .empty-results-card h3 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+
+        .empty-results-card p {
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+        }
+
+        /* Welcome Card */
+        .welcome-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            padding: 60px 40px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .welcome-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .welcome-icon {
+            width: 100px;
+            height: 100px;
+            background: var(--bg-tertiary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 32px;
+            border: 1px solid var(--border-primary);
+        }
+
+            .welcome-icon i {
+                font-size: 48px;
+                color: var(--accent-primary);
+            }
+
+        .welcome-card h2 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .welcome-text {
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .welcome-features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .feature {
+            padding: 24px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            transition: all 0.3s ease;
+        }
+
+            .feature:hover {
+                transform: translateY(-5px);
+                box-shadow: var(--shadow-md);
+                border-color: var(--border-accent);
+            }
+
+        .feature-icon {
+            width: 60px;
+            height: 60px;
+            background: var(--accent-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+        }
+
+            .feature-icon i {
+                font-size: 24px;
+                color: white;
+            }
+
+        .feature h4 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+
+        .feature p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* Scrollbar Styling */
+        .table-container::-webkit-scrollbar {
+            height: 8px;
+        }
+
+        .table-container::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+
+        .table-container::-webkit-scrollbar-thumb {
+            background: var(--border-accent);
+            border-radius: 4px;
+        }
+
+            .table-container::-webkit-scrollbar-thumb:hover {
+                background: var(--text-tertiary);
+            }
+
+        /* Mobile Responsive */
+        @@media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .date-range-filters {
+                flex-direction: column;
+            }
+
+            .date-input-group {
+                min-width: 100%;
+            }
+
+            .filter-actions {
+                flex-wrap: wrap;
+            }
+
+                .filter-actions .export-btn {
+                    margin-left: 0;
+                    width: 100%;
+                }
+
+            .results-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .status-summary {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .welcome-features {
+                grid-template-columns: 1fr;
+            }
+
+            .reports-table th,
+            .reports-table td {
+                padding: 12px 8px;
+                font-size: 13px;
+            }
+        }
+
+        /* Animation */
+        @@keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Initialize tooltips
+            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+
+            // Quick date range buttons
+            document.querySelectorAll('.date-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const days = parseInt(this.dataset.days);
+                    const endDate = new Date();
+                    const startDate = new Date();
+                    startDate.setDate(endDate.getDate() - days);
+
+                    // Format dates as YYYY-MM-DD
+                    const formatDate = (date) => {
+                        const year = date.getFullYear();
+                        const month = String(date.getMonth() + 1).padStart(2, '0');
+                        const day = String(date.getDate()).padStart(2, '0');
+                        return `${year}-${month}-${day}`;
+                    };
+
+                    document.querySelector('#StartDate').value = formatDate(startDate);
+                    document.querySelector('#EndDate').value = formatDate(endDate);
+
+                    // Visual feedback
+                    document.querySelectorAll('.date-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+
+            // Reset filters
+            document.querySelectorAll('#resetFilters, #resetFiltersBottom').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    document.getElementById('reportForm').reset();
+                    document.querySelectorAll('.date-btn').forEach(b => b.classList.remove('active'));
+                    showNotification('Filters have been reset', 'info');
+                });
+            });
+
+            // Download Excel functionality
+            const downloadBtn = document.getElementById('downloadExcel');
+            if (downloadBtn) {
+                downloadBtn.addEventListener('click', function (e) {
+                    e.preventDefault();
+
+                    if (this.disabled) {
+                        showNotification('No data available to download.', 'warning');
+                        return;
+                    }
+
+                    // Show loading state
+                    const originalText = this.innerHTML;
+                    this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+                    this.disabled = true;
+
+                    // Get form data as query string
+                    const formData = new FormData(document.getElementById('reportForm'));
+                    const searchParams = new URLSearchParams();
+
+                    for (const [key, value] of formData) {
+                        if (value) searchParams.append(key, value);
+                    }
+
+                    const url = '@Url.Action("DownloadReport", "CRF")' + '?' + searchParams.toString();
+
+                    // Create a temporary anchor tag for download
+                    const anchor = document.createElement('a');
+                    anchor.href = url;
+                    anchor.style.display = 'none';
+                    document.body.appendChild(anchor);
+                    anchor.click();
+                    document.body.removeChild(anchor);
+
+                    // Restore button after 3 seconds
+                    setTimeout(() => {
+                        this.innerHTML = originalText;
+                        this.disabled = false;
+                    }, 3000);
+                });
+            }
+
+            // Auto-submit form on filter changes (optional)
+            const autoSubmitFields = document.querySelectorAll('#Department, #Status, #Priority, #Type, #EmployeeCode');
+            autoSubmitFields.forEach(field => {
+                field.addEventListener('change', function () {
+                    if (this.value !== '') {
+                        document.getElementById('reportForm').submit();
+                    }
+                });
+            });
+
+            // Helper function to show notifications
+            function showNotification(message, type = 'info') {
+                // Remove any existing notifications
+                const existingNotification = document.querySelector('.alert-notification');
+                if (existingNotification) {
+                    existingNotification.remove();
+                }
+
+                // Create notification
+                const alertClass = type === 'success' ? 'alert-success' :
+                    type === 'warning' ? 'alert-warning' :
+                        type === 'info' ? 'alert-info' : 'alert-secondary';
+
+                const iconClass = type === 'success' ? 'fa-check-circle' :
+                    type === 'warning' ? 'fa-exclamation-triangle' :
+                        type === 'info' ? 'fa-info-circle' : 'fa-bell';
+
+                const notification = document.createElement('div');
+                notification.className = `alert ${alertClass} alert-notification alert-dismissible fade show position-fixed`;
+                notification.style.cssText = 'top: 20px; right: 20px; z-index: 1050; min-width: 300px;';
+                notification.innerHTML = `
+                            <div class="d-flex align-items-center">
+                                <i class="fas ${iconClass} me-2"></i>
+                                <span>${message}</span>
+                                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="alert"></button>
+                            </div>
+                        `;
+
+                document.body.appendChild(notification);
+
+                // Auto remove after 4 seconds
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.remove();
+                    }
+                }, 4000);
+            }
+
+            // Add keyboard shortcuts
+            document.addEventListener('keydown', function (e) {
+                // Ctrl/Cmd + F to focus search
+                if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+                    e.preventDefault();
+                    const searchInput = document.querySelector('#EmployeeCode');
+                    if (searchInput) {
+                        searchInput.focus();
+                        searchInput.select();
+                    }
+                }
+
+                // Escape to reset filters
+                if (e.key === 'Escape') {
+                    document.getElementById('reportForm').reset();
+                    showNotification('Filters have been reset', 'info');
+                }
+            });
+        });
+    </script>
+}
+
+@functions {
+    private string GetPriorityClass(string priority)
+    {
+        if (string.IsNullOrEmpty(priority)) return "medium";
+        return priority.ToLower() switch
+        {
+            "high" => "high",
+            "critical" => "high",
+            "medium" => "medium",
+            "normal" => "medium",
+            "low" => "low",
+            _ => "medium"
+        };
+    }
+
+    private string GetStatusClass(string status)
+    {
+        if (string.IsNullOrEmpty(status)) return "pending";
+        var statusLower = status.ToLower();
+        if (statusLower.Contains("live") || statusLower.Contains("closed") ||
+            statusLower.Contains("approved") || statusLower.Contains("completed"))
+            return "live";
+        if (statusLower.Contains("pending") || statusLower.Contains("draft"))
+            return "pending";
+        if (statusLower.Contains("rejected") || statusLower.Contains("cancelled"))
+            return "rejected";
+        if (statusLower.Contains("returned"))
+            return "returned";
+        return "pending";
+    }
+}

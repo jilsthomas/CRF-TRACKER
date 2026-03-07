@@ -1,0 +1,899 @@
+﻿
+
+                    @model List<CRFTracker.Controllers.EmployeeRoleViewModel>
+@{
+    ViewData["Title"] = "Admin Panel - Role Management";
+    int totalCount = (int)ViewBag.TotalCount;
+    int currentPage = (int)ViewBag.CurrentPage;
+    int pageSize = (int)ViewBag.PageSize;
+    int totalPages = (int)ViewBag.TotalPages;
+    string search = ViewBag.Search ?? "";
+    string selectedDepartment = ViewBag.SelectedDepartment ?? "";
+    string selectedRole = ViewBag.SelectedRole ?? "";
+    List<int> pageSizes = ViewBag.PageSizes ?? new List<int> { 50, 100, 200, 500 };
+}
+<div class="dashboard-container">
+    <!-- Top Bar -->
+    <div class="dashboard-topbar">
+        <h1><i class="fas fa-users-cog text-primary"></i> Role Management</h1>
+        <div class="dashboard-stats">
+            <span class="badge bg-primary">Total: @totalCount</span>
+            <span class="badge bg-info">Page: @currentPage of @totalPages</span>
+            @if (ViewBag.CTOExists)
+            {
+                <span class="badge bg-warning" data-bs-toggle="tooltip" title="CTO role is already assigned">
+                    <i class="fas fa-exclamation-triangle me-1"></i>CTO Assigned
+                </span>
+            }
+        </div>
+    </div>
+
+    <!-- Main Content Card -->
+    <div class="card professional-card h-100 d-flex flex-column">
+        <div class="card-header professional-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0">
+                        <i class="fas fa-user-shield me-2"></i>Employee Role Management Panel
+                    </h5>
+                    <p class="text-muted mb-0 small">Managing @totalCount active/notice period employees</p>
+                </div>
+                <div class="header-actions">
+                    <span class="text-muted small">
+                        <i class="fas fa-info-circle me-1"></i>Showing @Model.Count per page
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body d-flex flex-column flex-grow-1" style="overflow: hidden;">
+            <!-- Alert Messages -->
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-check-circle me-2"></i>
+                        <div>@TempData["Success"]</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <div>@TempData["Error"]</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <!-- Sync Section -->
+            <div class="sync-section mb-3">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <div class="d-flex align-items-center">
+                            <form method="post" asp-action="SyncDepartmentHeads" class="me-3">
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="fas fa-sync-alt me-2"></i> Sync Department Heads
+                                </button>
+                            </form>
+                            <div class="sync-info">
+                                <p class="mb-0 text-muted small">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Sync department heads from department_head_master table
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        <div class="role-summary">
+                            <span class="badge bg-info me-2">
+                                <i class="fas fa-users me-1"></i>@totalCount Employees
+                            </span>
+                            <span class="badge bg-success">
+                                <i class="fas fa-user-check me-1"></i>Page @currentPage of @totalPages
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search and Filter Section -->
+            <div class="filter-section mb-3">
+                <form method="get" asp-action="Index" class="row g-3" id="filterForm">
+                    <input type="hidden" name="page" value="1" id="pageInput" />
+
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label class="form-label small fw-semibold mb-1">Search Employees</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent">
+                                    <i class="fas fa-search text-muted"></i>
+                                </span>
+                                <input type="text" name="search" value="@search" class="form-control"
+                                       placeholder="Name or code..." id="searchInput">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label class="form-label small fw-semibold mb-1">Filter by Department</label>
+                            <select name="department" class="form-select" id="departmentFilter">
+                                <option value="">All Departments</option>
+                                @foreach (var dept in ViewBag.Departments)
+                                {
+                                    <option value="@dept" selected="@(dept == selectedDepartment)">@dept</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label class="form-label small fw-semibold mb-1">Items per page</label>
+                            <select name="pageSize" class="form-select" id="pageSizeSelect">
+                                @foreach (var size in pageSizes)
+                                {
+                                    <option value="@size" selected="@(size == pageSize)">@size</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group d-flex gap-2" style="margin-top: 28px;">
+                            <button type="button" id="clearFilters" class="btn btn-outline-secondary flex-grow-1">
+                                <i class="fas fa-times me-1"></i> Clear
+                            </button>
+                            <button type="submit" class="btn btn-primary flex-grow-1">
+                                <i class="fas fa-filter me-1"></i> Filter
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Scrollable Table Container -->
+            <div class="table-wrapper flex-grow-1" style="min-height: 400px; overflow: hidden;">
+                <div class="table-container h-100" style="overflow-y: auto;">
+                    <table class="table table-hover professional-table" id="employeesTable">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th width="15%">
+                                    Employee Code
+                                </th>
+                                <th width="20%">
+                                    Employee Name
+                                </th>
+                                <th width="15%">
+                                    Department
+                                </th>
+                                <th width="25%">Current Roles</th>
+                                <th width="25%">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Any())
+                            {
+                                foreach (var employee in Model)
+                                {
+                                    <tr data-emp-code="@employee.EmpCode" data-department="@employee.Department">
+                                        <td>
+                                            <span class="badge bg-light text-dark border">
+                                                <i class="fas fa-id-card me-1"></i>@employee.EmpCode
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar-placeholder me-2">
+                                                    <i class="fas fa-user-circle text-primary"></i>
+                                                </div>
+                                                <div>
+                                                    <div class="fw-semibold">@employee.EmpName</div>
+                                                    <small class="text-muted">@employee.EmpCode</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-light text-dark border">
+                                                <i class="fas fa-building me-1"></i>@employee.Department
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                @if (employee.CurrentRoles.Any())
+                                                {
+                                                    foreach (var role in employee.CurrentRoles)
+                                                    {
+                                                        <span class="badge
+                                                            @(role.Contains("DEPARTMENTHEAD") ? "bg-warning text-dark" :
+                                                              role.Contains("ADMIN") ? "bg-danger" :
+                                                              role.Contains("CTO") ? "bg-primary" :
+                                                              role.Contains("TEAMLEAD") ? "bg-info" :
+                                                              role.Contains("DEVELOPER") ? "bg-success" :
+                                                              role.Contains("TESTER") ? "bg-secondary" : "bg-light text-dark border")">
+                                                            @if (role.Contains("DEPARTMENTHEAD"))
+                                                            {
+                                                                <i class="fas fa-crown me-1"></i>
+                                                            }
+                                                            else if (role.Contains("ADMIN"))
+                                                            {
+                                                                <i class="fas fa-user-shield me-1"></i>
+                                                            }
+                                                            else if (role.Contains("CTO"))
+                                                            {
+                                                                <i class="fas fa-user-tie me-1"></i>
+                                                            }
+                                                            @role
+                                                        </span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-light text-muted border">
+                                                        <i class="fas fa-ban me-1"></i>No Roles
+                                                    </span>
+                                                }
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="action-container">
+                                                <!-- Assign Role Form -->
+                                                <div class="assign-form mb-3">
+                                                    <form method="post" asp-action="AssignRole" class="row g-2">
+                                                        <input type="hidden" name="empCode" value="@employee.EmpCode" />
+                                                        <div class="col-8">
+                                                            <select name="role" class="form-select form-select-sm"
+                                                                    required onchange="toggleDepartmentField('@employee.EmpCode', this.value)">
+                                                                <option value="">Assign Role...</option>
+                                                                @foreach (var roleOption in ViewBag.AvailableRoles)
+                                                                {
+                                                                    <option value="@roleOption"
+                                                                            disabled="@(roleOption == "CTO" && ViewBag.CTOExists && !employee.CurrentRoles.Any(r => r.Contains("CTO")))"
+                                                                            class="@(roleOption == "CTO" && ViewBag.CTOExists && !employee.CurrentRoles.Any(r => r.Contains("CTO")) ? "text-muted" : "")">
+                                                                        @roleOption @(roleOption == "CTO" && ViewBag.CTOExists && !employee.CurrentRoles.Any(r => r.Contains("CTO")) ? " (Already Assigned)" : "")
+                                                                    </option>
+                                                                }
+                                                            </select>
+                                                        </div>
+                                                        <!-- Department Selection (Conditional) -->
+                                                        <div class="col-12 mt-2" id="department-container-@employee.EmpCode" style="display: none;">
+                                                            <label class="form-label small mb-1">Select Department(s)</label>
+                                                            <select name="departments" class="form-select form-select-sm" multiple size="2">
+                                                                @foreach (var dept in ViewBag.Departments)
+                                                                {
+                                                                    <option value="@dept">@dept</option>
+                                                                }
+                                                            </select>
+                                                        </div>
+                                                        <div class="col-4">
+                                                            <button type="submit" class="btn btn-success btn-sm w-100">
+                                                                <i class="fas fa-check me-1"></i> Assign
+                                                            </button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+
+                                                <!-- Action Buttons -->
+                                                <div class="action-buttons">
+                                                    <!-- Remove All Roles -->
+                                                    @if (employee.CurrentRoles.Any(r => r != "USER (default)"))
+                                                    {
+                                                        <form method="post" asp-action="RemoveRole" class="d-inline me-2 mb-2">
+                                                            <input type="hidden" name="empCode" value="@employee.EmpCode" />
+                                                            <button type="submit" class="btn btn-danger btn-sm"
+                                                                    onclick="return confirm('Remove ALL roles from @employee.EmpName?')">
+                                                                <i class="fas fa-trash-alt me-1"></i> Remove All
+                                                            </button>
+                                                        </form>
+                                                    }
+
+                                                    <!-- Department Head Specific Removal -->
+                                                    @{
+                                                        var deptHeads = employee.CurrentRoles.Where(r => r.Contains("DEPARTMENTHEAD") && r.Contains("(")).ToList();
+                                                    }
+                                                    @if (deptHeads.Any())
+                                                    {
+                                                        <div class="mt-2">
+                                                            <small class="text-muted d-block mb-1">Department Head Roles:</small>
+                                                            <div class="d-flex flex-wrap gap-1">
+                                                                @foreach (var role in deptHeads)
+                                                                {
+                                                                    var dept = role.Split('(')[1].TrimEnd(')');
+                                                                    <form method="post" asp-action="RemoveDepartmentHead" class="d-inline">
+                                                                        <input type="hidden" name="empCode" value="@employee.EmpCode" />
+                                                                        <input type="hidden" name="department" value="@dept" />
+                                                                        <button type="submit" class="btn btn-outline-warning btn-sm"
+                                                                                onclick="return confirm('Remove @dept Department Head role from @employee.EmpName?')"
+                                                                                title="Remove @dept Department Head">
+                                                                            <i class="fas fa-building me-1"></i>@dept
+                                                                        </button>
+                                                                    </form>
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                    }
+
+                                                    <!-- Specific Role Removal -->
+                                                    @if (employee.CurrentRoles.Count > 1)
+                                                    {
+                                                        <div class="mt-2">
+                                                            <small class="text-muted d-block mb-1">Remove Specific Roles:</small>
+                                                            <div class="d-flex flex-wrap gap-1">
+                                                                @foreach (var roleDisplay in employee.CurrentRoles)
+                                                                {
+                                                                    var roleName = roleDisplay.Contains("(") ? roleDisplay.Split('(')[0].Trim() : roleDisplay;
+                                                                    var department = roleDisplay.Contains("(") ? roleDisplay.Split('(')[1].TrimEnd(')') : "";
+
+                                                                    <form method="post" asp-action="RemoveSpecificRole" class="d-inline">
+                                                                        <input type="hidden" name="empCode" value="@employee.EmpCode" />
+                                                                        <input type="hidden" name="role" value="@roleName" />
+                                                                        @if (!string.IsNullOrEmpty(department))
+                                                                        {
+                                                                            <input type="hidden" name="department" value="@department" />
+                                                                        }
+                                                                        <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                                                onclick="return confirm('Remove @roleDisplay role from @employee.EmpName?')">
+                                                                            @roleName @if (!string.IsNullOrEmpty(department))
+                                                                            {
+                                                                                <text>(@department)</text>
+                                                                            }
+                                                                        </button>
+                                                                    </form>
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="5" class="text-center py-4">
+                                        <div class="text-muted">
+                                            <i class="fas fa-users fa-2x mb-3"></i>
+                                            <h5>No employees found</h5>
+                                            <p>Try changing your search or filter criteria</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pagination Controls -->
+            @if (totalPages > 1)
+            {
+                <nav aria-label="Page navigation" class="mt-3">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                            <a class="page-link" href="#" data-page="@(currentPage - 1)">
+                                <i class="fas fa-chevron-left"></i> Previous
+                            </a>
+                        </li>
+
+                        @for (int i = 1; i <= totalPages; i++)
+                        {
+                            if (i == 1 || i == totalPages || (i >= currentPage - 2 && i <= currentPage + 2))
+                            {
+                                <li class="page-item @(i == currentPage ? "active" : "")">
+                                    <a class="page-link" href="#" data-page="@i">@i</a>
+                                </li>
+                            }
+                            else if (i == currentPage - 3 || i == currentPage + 3)
+                            {
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                            }
+                        }
+
+                        <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                            <a class="page-link" href="#" data-page="@(currentPage + 1)">
+                                Next <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+
+            <!-- Table Footer -->
+            <div class="table-footer mt-3 pt-3 border-top">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <div class="text-muted small">
+                            <i class="fas fa-users me-1"></i>
+                            Showing @((currentPage - 1) * pageSize + 1)-@Math.Min(currentPage * pageSize, totalCount) of @totalCount employee(s)
+                            @if (!string.IsNullOrEmpty(search))
+                            {
+                                <span class="mx-2">•</span>
+                                <i class="fas fa-search me-1"></i>
+                                <span>Search: "@search"</span>
+                            }
+                            @if (!string.IsNullOrEmpty(selectedDepartment))
+                            {
+                                <span class="mx-2">•</span>
+                                <i class="fas fa-building me-1"></i>
+                                <span>Dept: @selectedDepartment</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+                                <i class="fas fa-print me-1"></i>Print
+                            </button>
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="exportTable">
+                                <i class="fas fa-file-export me-1"></i>Export
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        /* Dashboard Container */
+        .dashboard-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            height: calc(100vh - 140px);
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* Top Bar */
+        .dashboard-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border-primary);
+            flex-shrink: 0;
+        }
+
+            .dashboard-topbar h1 {
+                font-size: 24px;
+                font-weight: 700;
+                color: var(--text-primary);
+                margin: 0;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+            .dashboard-topbar .dashboard-stats {
+                display: flex;
+                gap: 10px;
+                align-items: center;
+            }
+
+        /* Professional Card */
+        .professional-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+            .professional-card .card-header {
+                background: var(--bg-tertiary);
+                border-bottom: 1px solid var(--border-primary);
+                padding: 20px 24px;
+                flex-shrink: 0;
+            }
+
+                .professional-card .card-header h5 {
+                    font-size: 18px;
+                    font-weight: 600;
+                    color: var(--text-primary);
+                    margin: 0;
+                }
+
+            .professional-card .card-body {
+                padding: 24px;
+                display: flex;
+                flex-direction: column;
+                flex: 1;
+                min-height: 0;
+                overflow: hidden;
+            }
+
+        /* Pagination */
+        .pagination {
+            margin-bottom: 0;
+        }
+
+        .page-item.active .page-link {
+            background-color: var(--accent-primary);
+            border-color: var(--accent-primary);
+            color: white;
+        }
+
+        .page-link {
+            color: var(--text-primary);
+            border: 1px solid var(--border-primary);
+            margin: 0 2px;
+            border-radius: var(--radius-md);
+            padding: 6px 12px;
+            font-size: 14px;
+        }
+
+            .page-link:hover {
+                background-color: var(--bg-hover);
+            }
+
+        .page-item.disabled .page-link {
+            color: var(--text-tertiary);
+            background-color: var(--bg-tertiary);
+            border-color: var(--border-primary);
+        }
+
+        /* Sync Section */
+        .sync-section {
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-lg);
+            padding: 16px 20px;
+            border: 1px solid var(--border-primary);
+            margin-bottom: 20px;
+            flex-shrink: 0;
+        }
+
+        .sync-info p {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .role-summary {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        /* Filter Section */
+        .filter-section {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            padding: 16px 20px;
+            border: 1px solid var(--border-primary);
+            margin-bottom: 20px;
+            flex-shrink: 0;
+        }
+
+        .form-group {
+            margin-bottom: 0;
+        }
+
+        .form-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .input-group .input-group-text {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            color: var(--text-tertiary);
+        }
+
+        /* Table Wrapper */
+        .table-wrapper {
+            flex: 1;
+            min-height: 400px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            background: var(--bg-secondary);
+        }
+
+        /* Table Container */
+        .table-container {
+            flex: 1;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* Professional Table */
+        .professional-table {
+            color: var(--text-primary);
+            border: none;
+            width: 100%;
+            margin: 0;
+        }
+
+            .professional-table thead {
+                background: var(--bg-tertiary);
+                border-bottom: 2px solid var(--border-primary);
+                position: sticky;
+                top: 0;
+                z-index: 10;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            }
+
+                .professional-table thead th {
+                    padding: 16px 20px;
+                    font-weight: 600;
+                    color: var(--text-secondary);
+                    text-transform: uppercase;
+                    font-size: 12px;
+                    letter-spacing: 0.5px;
+                    border: none;
+                    white-space: nowrap;
+                    position: sticky;
+                    top: 0;
+                    background: var(--bg-tertiary);
+                }
+
+            .professional-table tbody tr {
+                border-bottom: 1px solid var(--border-primary);
+                transition: background-color 0.2s;
+            }
+
+                .professional-table tbody tr:hover {
+                    background-color: var(--bg-hover);
+                }
+
+                .professional-table tbody tr:last-child {
+                    border-bottom: none;
+                }
+
+            .professional-table tbody td {
+                padding: 16px 20px;
+                vertical-align: top;
+                border: none;
+            }
+
+        /* Avatar Placeholder */
+        .avatar-placeholder {
+            width: 36px;
+            height: 36px;
+            background: var(--bg-tertiary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border-primary);
+        }
+
+            .avatar-placeholder i {
+                font-size: 18px;
+                color: var(--text-tertiary);
+            }
+
+        /* Badge Styles */
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            white-space: nowrap;
+        }
+
+        /* Action Container */
+        .action-container {
+            min-width: 280px;
+        }
+
+        .assign-form {
+            background: var(--bg-tertiary);
+            padding: 12px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-primary);
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* Table Footer */
+        .table-footer {
+            border-top: 1px solid var(--border-primary);
+            flex-shrink: 0;
+            padding-top: 16px;
+            margin-top: 16px;
+        }
+
+        /* Responsive Design */
+        @@media (max-width: 768px) {
+            .dashboard-container {
+                height: calc(100vh - 100px);
+            }
+
+            .dashboard-topbar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+                padding: 16px 0;
+            }
+
+            .dashboard-stats {
+                width: 100%;
+                justify-content: flex-start;
+                flex-wrap: wrap;
+            }
+
+            .filter-section .row {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .filter-section .col-md-3 {
+                width: 100%;
+            }
+
+            .professional-table {
+                min-width: 800px;
+            }
+
+            .table-container {
+                overflow-x: auto;
+            }
+
+            .action-container {
+                min-width: 250px;
+            }
+
+            .action-buttons {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+
+            .role-summary {
+                justify-content: flex-start;
+                margin-top: 8px;
+            }
+
+            .table-footer .row {
+                flex-direction: column;
+                gap: 12px;
+                text-align: center;
+            }
+
+            .table-footer .col-md-6 {
+                width: 100%;
+                text-align: center !important;
+            }
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        // Toggle department field for DEPARTMENTHEAD role
+        function toggleDepartmentField(empCode, selectedRole) {
+            const departmentContainer = document.getElementById(`department-container-${empCode}`);
+            if (selectedRole === 'DEPARTMENTHEAD') {
+                departmentContainer.style.display = 'block';
+                const departmentSelect = departmentContainer.querySelector('select');
+                departmentSelect.required = true;
+            } else {
+                departmentContainer.style.display = 'none';
+                const departmentSelect = departmentContainer.querySelector('select');
+                departmentSelect.required = false;
+            }
+        }
+
+        $(document).ready(function () {
+            // Initialize tooltips
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+
+            // Clear filters button
+            $('#clearFilters').click(function () {
+                $('#searchInput').val('');
+                $('#departmentFilter').val('');
+                $('#pageInput').val(1);
+                $('#filterForm').submit();
+            });
+
+            // Pagination click handler
+            $('.page-link').click(function (e) {
+                e.preventDefault();
+                const page = $(this).data('page');
+                if (page) {
+                    $('#pageInput').val(page);
+                    $('#filterForm').submit();
+                }
+            });
+
+            // Page size change handler
+            $('#pageSizeSelect').change(function () {
+                $('#pageInput').val(1);
+                $('#filterForm').submit();
+            });
+
+            // Auto-submit search on enter (after 500ms delay)
+            let searchTimeout;
+            $('#searchInput').on('input', function () {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    $('#pageInput').val(1);
+                    $('#filterForm').submit();
+                }, 500);
+            });
+
+            // Export functionality (exports current filtered data)
+            $('#exportTable').click(function () {
+                // Get current filters
+                const search = $('#searchInput').val();
+                const department = $('#departmentFilter').val();
+                const pageSize = $('#pageSizeSelect').val();
+
+                // Build export URL
+                let exportUrl = '@Url.Action("ExportEmployees", "Admin")';
+                exportUrl += `?search=${encodeURIComponent(search)}`;
+                exportUrl += `&department=${encodeURIComponent(department)}`;
+                exportUrl += `&pageSize=${pageSize}`;
+
+                // Redirect to export
+                window.location.href = exportUrl;
+            });
+
+            // Helper function to show notifications
+            function showNotification(message, type) {
+                // Remove any existing notifications
+                $('.alert-notification').remove();
+
+                const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+                const iconClass = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+
+                const notification = $(`<div class="alert ${alertClass} alert-notification alert-dismissible fade show position-fixed" style="top: 20px; right: 20px; z-index: 1050; min-width: 300px;">
+                            <div class="d-flex align-items-center">
+                                <i class="fas ${iconClass} me-2"></i>
+                                <span>${message}</span>
+                                <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+                            </div>
+                        </div>`);
+
+                $('body').append(notification);
+
+                // Auto remove after 4 seconds
+                setTimeout(() => {
+                    notification.alert('close');
+                }, 4000);
+            }
+
+            // Show success/error messages from TempData
+        @if (TempData["Success"] != null)
+        {
+            <text>
+                    setTimeout(() => {
+                        showNotification('@TempData["Success"]', 'success');
+                    }, 500);
+            </text>
+        }
+
+        @if (TempData["Error"] != null)
+        {
+            <text>
+                    setTimeout(() => {
+                        showNotification('@TempData["Error"]', 'error');
+                    }, 500);
+            </text>
+        }
+        });
+    </script>
+}

@@ -1,0 +1,2264 @@
+﻿@model List<CRFTracker.Models.AssignmentViewModel>
+@{
+    ViewData["Title"] = "Tester Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@section Styles {
+    <style>
+        /* Dashboard Container - Professional */
+        .tester-dashboard-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            height: 100%;
+            min-height: 0;
+            overflow-y: auto;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        /* Enhanced Alerts - Professional */
+        .tester-alert-container {
+            padding: 0;
+            flex-shrink: 0;
+        }
+
+        .tester-alert {
+            border-radius: var(--radius-md);
+            border: 1px solid;
+            padding: 14px 18px;
+            margin: 0 0 20px 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+            font-size: 14px;
+            box-shadow: var(--shadow-sm);
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .tester-alert-success {
+            background: var(--success-light);
+            color: var(--success-primary);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        .tester-alert-danger {
+            background: var(--danger-light);
+            color: var(--danger-primary);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        .tester-alert .btn-close {
+            margin-left: auto;
+            opacity: 0.7;
+            transition: opacity 0.2s ease;
+        }
+
+            .tester-alert .btn-close:hover {
+                opacity: 1;
+            }
+
+        @@keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Dashboard Top Bar - Professional */
+        .tester-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+            .tester-topbar h1 {
+                font-size: 24px;
+                font-weight: 700;
+                color: var(--text-primary);
+                margin: 0;
+                letter-spacing: -0.3px;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+                .tester-topbar h1 i {
+                    color: var(--accent-primary);
+                    font-size: 22px;
+                }
+
+        /* Filter Bar - Professional */
+        .tester-filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            padding: 18px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .tester-search-box,
+        .tester-filter-select {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            padding: 10px 16px;
+            color: var(--text-primary);
+            font-size: 14px;
+            min-width: 200px;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+            height: 44px;
+        }
+
+            .tester-search-box::placeholder {
+                color: var(--text-muted);
+            }
+
+            .tester-search-box:focus,
+            .tester-filter-select:focus {
+                outline: none;
+                border-color: var(--accent-primary);
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            }
+
+        .tester-search-box {
+            flex: 1 1 300px;
+        }
+
+        .tester-filter-select {
+            flex: 1 1 180px;
+        }
+
+        /* Role Badges - Professional */
+        .tester-role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        .role-teamlead {
+            background: linear-gradient(135deg, var(--warning-primary), #EAB308);
+            color: #78350F;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .role-developer {
+            background: linear-gradient(135deg, var(--success-primary), #059669);
+            color: white;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        /* Tile Grid - Professional Cards - FIXED: Better content display */
+        .tester-tile-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 4px 4px 20px 0;
+            flex: 1;
+        }
+
+            /* Scrollbar styling */
+            .tester-tile-grid::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            .tester-tile-grid::-webkit-scrollbar-track {
+                background: var(--bg-tertiary);
+                border-radius: 3px;
+            }
+
+            .tester-tile-grid::-webkit-scrollbar-thumb {
+                background: var(--border-accent);
+                border-radius: 3px;
+            }
+
+                .tester-tile-grid::-webkit-scrollbar-thumb:hover {
+                    background: var(--text-tertiary);
+                }
+
+        /* CRF Tile - Professional - FIXED: Better content display */
+        .tester-crf-tile {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            animation: fadeIn 0.5s ease-out;
+            min-height: 220px;
+            height: auto; /* Changed from fixed height to auto */
+            max-height: none; /* Remove max height constraint */
+            overflow: visible; /* Changed from hidden to visible */
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            gap: 12px; /* Reduced gap for better spacing */
+        }
+
+            .tester-crf-tile:hover {
+                box-shadow: var(--shadow-lg);
+                transform: translateY(-3px);
+                border-color: var(--border-accent);
+            }
+
+            .tester-crf-tile.active {
+                border-color: var(--accent-primary);
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            }
+
+        .tester-tile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            flex-shrink: 0; /* Prevent shrinking */
+        }
+
+        .tester-tile-title {
+            font-size: 15px; /* Slightly smaller for better fit */
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.4;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2; /* Limit to 2 lines */
+            -webkit-box-orient: vertical;
+            min-height: 42px; /* Ensure enough space for 2 lines */
+        }
+
+        .tester-tile-id {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            background: var(--bg-tertiary);
+            padding: 4px 10px;
+            border-radius: var(--radius-sm);
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-feature-settings: "tnum";
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        /* FIXED: Better meta information display */
+        .tester-tile-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px; /* Reduced gap */
+            font-size: 12px; /* Smaller font */
+            color: var(--text-tertiary);
+            margin: 4px 0;
+            flex-shrink: 0; /* Prevent shrinking */
+        }
+
+            .tester-tile-meta span {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                background: var(--bg-tertiary);
+                padding: 3px 8px; /* Reduced padding */
+                border-radius: var(--radius-sm);
+                border: 1px solid var(--border-primary);
+                line-height: 1.3;
+                white-space: nowrap; /* Prevent wrapping */
+            }
+
+        .tester-tile-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: auto; /* Push to bottom */
+            padding-top: 12px; /* Reduced padding */
+            border-top: 1px solid var(--border-primary);
+            flex-shrink: 0; /* Prevent shrinking */
+            min-height: 40px; /* Ensure consistent height */
+        }
+
+        /* Enhanced Status Badges - Professional */
+        .tester-status-badge {
+            display: inline-block;
+            padding: 6px 12px; /* Reduced padding */
+            border-radius: 20px;
+            font-size: 11px; /* Smaller font */
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            border: 1px solid;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 120px; /* Limit width */
+        }
+
+        .status-development-completed {
+            background: linear-gradient(135deg, var(--accent-primary), #1D4ED8);
+            color: white;
+            border-color: rgba(37, 99, 235, 0.3);
+        }
+
+        .status-bugs-found {
+            background: var(--danger-light);
+            color: var(--danger-primary);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        /* FIXED: Professional Bugs Found (UAT) badge */
+        .status-bugs-found-uat {
+            background: linear-gradient(135deg, #EF4444, #F59E0B);
+            color: white;
+            border-color: rgba(239, 68, 68, 0.3);
+            position: relative;
+            padding-right: 28px; /* Space for indicator */
+        }
+
+            .status-bugs-found-uat::after {
+                content: "UAT";
+                position: absolute;
+                top: 50%;
+                right: 4px;
+                transform: translateY(-50%);
+                font-size: 9px;
+                background: rgba(255, 255, 255, 0.2);
+                padding: 1px 5px;
+                border-radius: 10px;
+                border-left: 1px solid rgba(255, 255, 255, 0.3);
+                margin-left: 4px;
+            }
+
+        .status-bugs-fixed {
+            background: var(--warning-light);
+            color: var(--warning-primary);
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+
+        .status-uat-pending {
+            background: var(--info-light);
+            color: var(--info-primary);
+            border-color: rgba(14, 165, 233, 0.2);
+        }
+
+        .status-uat-completed {
+            background: var(--success-light);
+            color: var(--success-primary);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        .status-ready-to-release {
+            background: linear-gradient(135deg, #8B5CF6, #7C3AED);
+            color: white;
+            border-color: rgba(139, 92, 246, 0.3);
+        }
+
+        .status-live-and-closed {
+            background: linear-gradient(135deg, var(--success-primary), #059669);
+            color: white;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        /* Priority Indicators */
+        .priority-high {
+            color: var(--danger-primary);
+            font-weight: 600;
+        }
+
+        .priority-medium {
+            color: var(--warning-primary);
+            font-weight: 600;
+        }
+
+        .priority-low {
+            color: var(--success-primary);
+            font-weight: 600;
+        }
+
+        /* Action Buttons Container - Professional */
+        .tester-tile-actions {
+            display: flex;
+            gap: 6px; /* Reduced gap */
+            flex-wrap: wrap;
+            margin-top: 12px;
+            flex-shrink: 0; /* Prevent shrinking */
+        }
+
+        /* Professional Button Styles */
+        .btn-tester {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px; /* Reduced gap */
+            padding: 5px 10px; /* Reduced padding */
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 11px; /* Smaller font */
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow-xs);
+            white-space: nowrap; /* Prevent button text wrapping */
+            line-height: 1.2;
+            height: 28px; /* Fixed height for consistency */
+        }
+
+        .btn-tester-danger {
+            background: linear-gradient(135deg, var(--danger-primary), #DC2626);
+            color: white;
+        }
+
+            .btn-tester-danger:hover {
+                background: linear-gradient(135deg, #DC2626, #B91C1C);
+                transform: translateY(-1px);
+                box-shadow: var(--shadow-sm);
+            }
+
+        /* FIXED: Professional UAT bug button */
+        .btn-tester-uat-danger {
+            background: linear-gradient(135deg, #EF4444, #F59E0B);
+            color: white;
+            position: relative;
+            padding-right: 30px; /* Space for indicator */
+        }
+
+            .btn-tester-uat-danger::after {
+                content: "UAT";
+                position: absolute;
+                top: 50%;
+                right: 4px;
+                transform: translateY(-50%);
+                font-size: 8px;
+                background: rgba(255, 255, 255, 0.2);
+                padding: 1px 4px;
+                border-radius: 8px;
+                border-left: 1px solid rgba(255, 255, 255, 0.3);
+                margin-left: 3px;
+            }
+
+            .btn-tester-uat-danger:hover {
+                background: linear-gradient(135deg, #DC2626, #D97706);
+                transform: translateY(-1px);
+                box-shadow: var(--shadow-sm);
+            }
+
+        .btn-tester-info {
+            background: linear-gradient(135deg, var(--info-primary), #0284C7);
+            color: white;
+        }
+
+            .btn-tester-info:hover {
+                background: linear-gradient(135deg, #0284C7, #0369A1);
+                transform: translateY(-1px);
+                box-shadow: var(--shadow-sm);
+            }
+
+        .btn-tester-success {
+            background: linear-gradient(135deg, var(--success-primary), #059669);
+            color: white;
+        }
+
+            .btn-tester-success:hover {
+                background: linear-gradient(135deg, #059669, #047857);
+                transform: translateY(-1px);
+                box-shadow: var(--shadow-sm);
+            }
+
+        .btn-tester-purple {
+            background: linear-gradient(135deg, #8B5CF6, #7C3AED);
+            color: white;
+        }
+
+            .btn-tester-purple:hover {
+                background: linear-gradient(135deg, #7C3AED, #6D28D9);
+                transform: translateY(-1px);
+                box-shadow: var(--shadow-sm);
+            }
+
+        .btn-tester-accent {
+            background: var(--accent-gradient);
+            color: white;
+        }
+
+            .btn-tester-accent:hover {
+                background: linear-gradient(135deg, var(--accent-hover), #1E40AF);
+                transform: translateY(-1px);
+                box-shadow: var(--shadow-sm);
+            }
+
+        .btn-tester-outline {
+            background: transparent;
+            border: 1px solid var(--border-primary);
+            color: var(--text-secondary);
+        }
+
+            .btn-tester-outline:hover {
+                background: var(--bg-hover);
+                color: var(--text-primary);
+                border-color: var(--border-accent);
+            }
+
+        /* Bug Count Badge */
+        .bug-count-badge {
+            background: var(--danger-primary);
+            color: white;
+            border-radius: 50%;
+            width: 16px; /* Smaller */
+            height: 16px;
+            font-size: 10px; /* Smaller */
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 3px;
+            font-weight: 700;
+        }
+
+        /* Team Lead Name */
+        .team-lead-name {
+            font-size: 11px; /* Smaller */
+            color: var(--text-tertiary);
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            white-space: nowrap; /* Prevent wrapping */
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100px; /* Limit width */
+        }
+
+            .team-lead-name i {
+                font-size: 10px;
+                color: var(--warning-primary);
+                flex-shrink: 0;
+            }
+
+        /* Historical CRF Styling */
+        .historical-crf {
+            opacity: 0.9;
+            border-color: rgba(139, 92, 246, 0.3);
+            background: linear-gradient(var(--bg-card), var(--bg-card)), linear-gradient(135deg, rgba(139, 92, 246, 0.05), transparent);
+        }
+
+            .historical-crf:hover {
+                opacity: 1;
+                border-color: rgba(139, 92, 246, 0.5);
+            }
+
+        /* Selection Indicator */
+        .selection-indicator {
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            right: -1px;
+            height: 3px;
+            background: var(--accent-gradient);
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .tester-crf-tile.active .selection-indicator {
+            opacity: 1;
+        }
+
+        /* Empty State - Professional */
+        .tester-empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            text-align: center;
+            grid-column: 1 / -1;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-primary);
+            margin: 20px 0;
+        }
+
+        .tester-empty-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--bg-tertiary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-primary);
+        }
+
+            .tester-empty-icon i {
+                font-size: 32px;
+                color: var(--text-tertiary);
+            }
+
+        .tester-empty-state h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .tester-empty-state p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            max-width: 400px;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        /* ================================ */
+        /* PROFESSIONAL MODAL REDESIGN */
+        /* ================================ */
+
+        /* Base Modal Styling */
+        .modal.tester-modal .modal-dialog {
+            max-width: 500px;
+            margin: 1.75rem auto;
+        }
+
+        .modal.tester-modal .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-xl);
+            overflow: hidden;
+        }
+
+        /* Modal Header - Professional */
+        .modal.tester-modal .modal-header {
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border-primary);
+            padding: 18px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+            .modal.tester-modal .modal-header .modal-title {
+                font-size: 16px;
+                font-weight: 600;
+                color: var(--text-primary);
+                margin: 0;
+                flex: 1;
+            }
+
+            .modal.tester-modal .modal-header .btn-close {
+                margin: 0;
+                opacity: 0.7;
+                transition: opacity 0.2s ease;
+            }
+
+                .modal.tester-modal .modal-header .btn-close:hover {
+                    opacity: 1;
+                }
+
+        /* Modal Body - Professional */
+        .modal.tester-modal .modal-body {
+            padding: 24px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+            .modal.tester-modal .modal-body::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            .modal.tester-modal .modal-body::-webkit-scrollbar-track {
+                background: var(--bg-tertiary);
+                border-radius: 3px;
+            }
+
+            .modal.tester-modal .modal-body::-webkit-scrollbar-thumb {
+                background: var(--border-accent);
+                border-radius: 3px;
+            }
+
+                .modal.tester-modal .modal-body::-webkit-scrollbar-thumb:hover {
+                    background: var(--text-tertiary);
+                }
+
+        /* Modal Footer - Professional */
+        .modal.tester-modal .modal-footer {
+            background: var(--bg-tertiary);
+            border-top: 1px solid var(--border-primary);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        /* Bug Report Modal Specific Styles */
+        #bugReportModal .modal-dialog {
+            max-width: 550px;
+        }
+
+        /* Bug Report Form - Professional */
+        .bug-report-form .form-group {
+            margin-bottom: 20px;
+        }
+
+        .bug-report-form .form-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+            .bug-report-form .form-label.required::after {
+                content: "*";
+                color: var(--danger-primary);
+                margin-left: 2px;
+            }
+
+        .bug-report-form .form-control,
+        .bug-report-form .form-select {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            padding: 10px 14px;
+            font-size: 14px;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+            .bug-report-form .form-control:focus,
+            .bug-report-form .form-select:focus {
+                border-color: var(--accent-primary);
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+                outline: none;
+            }
+
+            .bug-report-form .form-control::placeholder {
+                color: var(--text-muted);
+            }
+
+        /* Bug Section - Professional */
+        .bug-section {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            margin-bottom: 16px;
+            position: relative;
+        }
+
+        .bug-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+            .bug-section-header h3 {
+                font-size: 14px;
+                font-weight: 600;
+                color: var(--text-primary);
+                margin: 0;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+                .bug-section-header h3 .bug-number {
+                    background: var(--accent-gradient);
+                    color: white;
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 50%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 12px;
+                    font-weight: 700;
+                }
+
+        .btn-remove-bug {
+            background: var(--danger-light);
+            color: var(--danger-primary);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: var(--radius-sm);
+            padding: 5px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+            .btn-remove-bug:hover {
+                background: var(--danger-primary);
+                color: white;
+                transform: translateY(-1px);
+            }
+
+        /* Add Bug Button - Professional */
+        .btn-add-bug {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border: 2px dashed var(--border-primary);
+            border-radius: var(--radius-md);
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+            .btn-add-bug:hover {
+                border-color: var(--accent-primary);
+                background: rgba(37, 99, 235, 0.05);
+                color: var(--accent-primary);
+                transform: translateY(-1px);
+            }
+
+        /* File Upload - Professional */
+        .file-upload-container {
+            margin-top: 16px;
+        }
+
+        .file-upload-dropzone {
+            background: var(--bg-secondary);
+            border: 2px dashed var(--border-primary);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+            .file-upload-dropzone:hover {
+                border-color: var(--accent-primary);
+                background: rgba(37, 99, 235, 0.05);
+            }
+
+            .file-upload-dropzone.drag-over {
+                border-color: var(--success-primary);
+                background: rgba(16, 185, 129, 0.05);
+            }
+
+        .file-upload-icon {
+            font-size: 32px;
+            color: var(--text-tertiary);
+            margin-bottom: 12px;
+        }
+
+        .file-upload-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .file-upload-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .file-list {
+            margin-top: 12px;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-sm);
+            margin-bottom: 6px;
+        }
+
+            .file-item .file-info {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex: 1;
+            }
+
+            .file-item .file-name {
+                font-size: 13px;
+                color: var(--text-primary);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .file-item .file-size {
+                font-size: 11px;
+                color: var(--text-tertiary);
+            }
+
+            .file-item .btn-remove-file {
+                background: none;
+                border: none;
+                color: var(--danger-primary);
+                cursor: pointer;
+                padding: 4px;
+                border-radius: 4px;
+                transition: background 0.2s ease;
+            }
+
+                .file-item .btn-remove-file:hover {
+                    background: rgba(239, 68, 68, 0.1);
+                }
+
+        /* UAT Checkbox Container */
+        .uat-checkbox-container {
+            background: var(--warning-light);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .uat-checkbox {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--warning-primary);
+            margin-top: 2px;
+        }
+
+        .uat-label {
+            flex: 1;
+        }
+
+            .uat-label .uat-title {
+                font-size: 14px;
+                font-weight: 600;
+                color: var(--warning-primary);
+                margin-bottom: 4px;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .uat-label .uat-description {
+                font-size: 12px;
+                color: var(--text-tertiary);
+                line-height: 1.4;
+            }
+
+        /* Bug Reports Modal Specific Styles */
+        #bugReportsModal .modal-dialog {
+            max-width: 700px;
+        }
+
+        .bug-reports-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .bug-report-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+            .bug-report-card:hover {
+                border-color: var(--border-accent);
+                box-shadow: var(--shadow-sm);
+            }
+
+        .bug-report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+            .bug-report-header .bug-title {
+                font-size: 15px;
+                font-weight: 600;
+                color: var(--text-primary);
+                margin: 0;
+                flex: 1;
+            }
+
+            .bug-report-header .bug-id {
+                font-size: 11px;
+                color: var(--text-tertiary);
+                background: var(--bg-tertiary);
+                padding: 3px 8px;
+                border-radius: 12px;
+                font-family: 'Monaco', 'Menlo', monospace;
+            }
+
+        .bug-report-meta {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .bug-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+            .bug-meta-item i {
+                font-size: 11px;
+            }
+
+        .bug-description {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            font-size: 13px;
+            color: var(--text-primary);
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+
+        .bug-attachments {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .attachment-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            color: var(--text-primary);
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+            .attachment-item:hover {
+                background: var(--bg-hover);
+                border-color: var(--accent-primary);
+                color: var(--accent-primary);
+            }
+
+        /* Preview Modal */
+        #previewModal .modal-dialog {
+            max-width: 800px;
+        }
+
+        .preview-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+            padding: 20px;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 60vh;
+            object-fit: contain;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+        }
+
+        .preview-pdf {
+            width: 100%;
+            height: 60vh;
+            border: none;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+        }
+
+        .preview-unsupported {
+            text-align: center;
+            padding: 40px;
+        }
+
+            .preview-unsupported i {
+                font-size: 48px;
+                color: var(--text-tertiary);
+                margin-bottom: 16px;
+            }
+
+        /* Loading States */
+        .loading-spinner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            gap: 16px;
+        }
+
+            .loading-spinner i {
+                font-size: 24px;
+                color: var(--accent-primary);
+                animation: spin 1s linear infinite;
+            }
+
+        @@keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Mobile Responsive */
+        @@media (max-width: 768px) {
+            .tester-filter-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .tester-search-box,
+            .tester-filter-select {
+                min-width: 100%;
+            }
+
+            .tester-tile-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tester-crf-tile {
+                height: auto;
+                min-height: 200px;
+                max-height: none;
+            }
+
+            .tester-tile-actions {
+                flex-direction: column;
+            }
+
+                .tester-tile-actions .btn-tester {
+                    width: 100%;
+                    justify-content: center;
+                }
+
+            .modal.tester-modal .modal-dialog {
+                max-width: 95%;
+                margin: 10px auto;
+            }
+
+            .modal.tester-modal .modal-body {
+                padding: 16px;
+            }
+
+            .bug-section {
+                padding: 16px;
+            }
+        }
+
+        /* Animations */
+        @@keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Fix for modal backdrop scaling */
+        .modal.tester-modal + .modal-backdrop {
+            transform: scale(calc(1 / var(--scale-factor))) !important;
+            transform-origin: top left !important;
+        }
+    </style>
+}
+
+<div class="dashboard-container">
+    <!-- Top Bar -->
+    <div class="tester-topbar">
+        <h1><i class="fas fa-vial"></i>Tester Dashboard</h1>
+    </div>
+
+    <!-- Enhanced Alerts -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="tester-alert-container">
+            <div class="tester-alert tester-alert-success alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle"></i>
+                @TempData["Success"]
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="tester-alert-container">
+            <div class="tester-alert tester-alert-danger alert-dismissible fade show" role="alert">
+                <i class="fas fa-exclamation-triangle"></i>
+                @TempData["Error"]
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    <!-- Filter Bar -->
+    <div class="tester-filter-bar">
+        <input type="text" class="tester-search-box" placeholder="Search CRFs by name or ID..." id="searchBox" />
+        <select class="tester-filter-select" id="statusFilter">
+            <option value="">All Status</option>
+            <option value="Development Completed">Development Completed</option>
+            <option value="Bugs Found">Bugs Found</option>
+            <option value="Bugs Fixed">Bugs Fixed</option>
+            <option value="UAT Pending">UAT Pending</option>
+            <option value="UAT Completed">UAT Completed</option>
+            <option value="Ready to Release">Ready to Release</option>
+            <option value="Live and Closed">Live and Closed</option>
+        </select>
+        <select class="tester-filter-select" id="priorityFilter">
+            <option value="">All Priorities</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+        </select>
+    </div>
+
+    <!-- Tile Grid -->
+    <div class="tester-tile-grid" id="tileContainer">
+        @if (!Model.Any())
+        {
+            <div class="tester-empty-state">
+                <div class="tester-empty-icon">
+                    <i class="fas fa-clipboard-list"></i>
+                </div>
+                <h3>No CRFs Assigned</h3>
+                <p>You don't have any CRFs assigned to you as a tester.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var item in Model)
+            {
+                var hasBugs = item.BugCount > 0;
+                var canReportBugs = item.CanReportBugs;
+                var isHistorical = item.IsHistorical;
+                var isUATPending = item.CRF.Status?.Name == "UAT Pending";
+                var hasUATBugs = item.CRF.Status?.Name == "Bugs Found" && item.BugCount > 0;
+                var statusClass = item.CRF.Status?.Name?.Replace(" ", "-")?.ToLower() ?? "";
+
+                <div class="tester-crf-tile @(isHistorical ? "historical-crf" : "")"
+                     data-id="@item.CRF.CRFId"
+                     data-status="@item.CRF.Status?.Name"
+                     data-priority="@item.CRF.Priority"
+                     data-hasbugs="@hasBugs.ToString().ToLower()"
+                     data-canreport="@canReportBugs.ToString().ToLower()"
+                     onclick="openCRFDetail(@item.CRF.CRFId)">
+
+                    <!-- Selection Indicator -->
+                    <div class="selection-indicator"></div>
+
+                    <!-- Tile Content -->
+                    <div class="tester-tile-header">
+                        <div class="tester-tile-title" title="@item.CRF.Name">@item.CRF.Name</div>
+                        <div class="tester-tile-id">CRF#@item.CRF.CRFId</div>
+                    </div>
+
+                    <div class="tester-tile-meta">
+                        <span><i class="fas fa-tag"></i> @item.CRF.Type</span>
+                        <span><i class="fas fa-building"></i> @item.CRF.Department</span>
+                        <span class="priority-@item.CRF.Priority.ToLower()">
+                            <i class="fas fa-flag"></i> @item.CRF.Priority
+                        </span>
+                    </div>
+
+                    <div class="tester-tile-footer">
+                        @if (hasUATBugs)
+                        {
+                            <span class="tester-status-badge status-bugs-found-uat">
+                                Bugs Found (UAT)
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="tester-status-badge status-@statusClass">
+                                @item.CRF.Status?.Name
+                            </span>
+                        }
+                        <span class="team-lead-name" title="Team Lead: @(item.TeamLeadName ?? "N/A")">
+                            <i class="fas fa-user-tie"></i> @(item.TeamLeadName ?? "N/A")
+                        </span>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="tester-tile-actions" onclick="event.stopPropagation()">
+                        @if (canReportBugs)
+                        {
+                            <button type="button" class="btn-tester @(isUATPending ? "btn-tester-uat-danger" : "btn-tester-danger") action-button report-bug-btn"
+                                    data-bs-toggle="modal" data-bs-target="#bugReportModal"
+                                    data-crfid="@item.CRF.CRFId"
+                                    data-crfstatus="@item.CRF.Status?.Name">
+                                <i class="fas fa-bug"></i>
+                                @if (isUATPending)
+                                {
+                                    <span>Report UAT Bugs</span>
+                                }
+                                else if (item.CRF.Status?.Name == "Bugs Fixed")
+                                {
+                                    <span>Report Bugs Again</span>
+                                }
+                                else
+                                {
+                                    <span>Report Bugs</span>
+                                }
+                            </button>
+                        }
+
+                        @if (hasBugs)
+                        {
+                            <button type="button" class="btn-tester btn-tester-purple action-button view-bugs-btn"
+                                    data-bs-toggle="modal" data-bs-target="#bugReportsModal"
+                                    data-crfid="@item.CRF.CRFId"
+                                    data-crfname="@item.CRF.Name"
+                                    data-crfstatus="@item.CRF.Status?.Name">
+                                <i class="fas fa-eye"></i> View Bugs
+                                @if (item.BugCount > 0)
+                                {
+                                    <span class="bug-count-badge">@item.BugCount</span>
+                                }
+                            </button>
+                        }
+
+                        @if (item.CRF.Status?.Name == "Development Completed" || item.CRF.Status?.Name == "Bugs Fixed")
+                        {
+                            <form asp-action="MarkUatPending" method="post" class="d-inline" onsubmit="event.stopPropagation()">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.CRF.CRFId" />
+                                <button type="submit" class="btn-tester btn-tester-info action-button">
+                                    <i class="fas fa-forward"></i>
+                                    @(item.CRF.Status?.Name == "Bugs Fixed" ? "Mark UAT Pending" : "Skip to UAT Pending")
+                                </button>
+                            </form>
+                        }
+                        else if (item.CRF.Status?.Name == "UAT Pending")
+                        {
+                            <form asp-action="MarkUatCompleted" method="post" class="d-inline" onsubmit="event.stopPropagation()">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.CRF.CRFId" />
+                                <button type="submit" class="btn-tester btn-tester-success action-button">
+                                    <i class="fas fa-check-circle"></i> Mark UAT Completed
+                                </button>
+                            </form>
+                        }
+                        else if (item.CRF.Status?.Name == "UAT Completed")
+                        {
+                            <form asp-action="MarkReadyToRelease" method="post" class="d-inline" onsubmit="event.stopPropagation()">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.CRF.CRFId" />
+                                <button type="submit" class="btn-tester btn-tester-accent action-button">
+                                    <i class="fas fa-rocket"></i> Mark Ready to Release
+                                </button>
+                            </form>
+                        }
+
+                        @if (item.CRF.Status?.Name == "Returned" && item.CRF.CreatedByEmpCode == User.Identity?.Name)
+                        {
+                            <a asp-action="Edit" asp-route-id="@item.CRF.CRFId" class="btn-tester btn-tester-outline action-button">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                        }
+
+                        <button type="button" class="btn-tester btn-tester-outline action-button details-btn"
+                                onclick="openCRFDetail(@item.CRF.CRFId)">
+                            <i class="fas fa-info-circle"></i> Details
+                        </button>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<!-- Professional Bug Report Modal -->
+<div class="modal fade tester-modal" id="bugReportModal" tabindex="-1" aria-labelledby="bugReportModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="bugReportModalLabel">
+                    <i class="fas fa-bug me-2"></i>Report Bugs
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="bugReportForm" enctype="multipart/form-data" class="bug-report-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="crfId" name="crfId" />
+                    <input type="hidden" id="foundDuringUAT" name="foundDuringUAT" value="false" />
+
+                    <!-- UAT Checkbox Container -->
+                    <div id="uatCheckboxContainer" class="uat-checkbox-container" style="display: none;">
+                        <input type="checkbox" id="uatCheckbox" class="uat-checkbox" />
+                        <div class="uat-label">
+                            <div class="uat-title">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                These bugs were found during UAT
+                            </div>
+                            <div class="uat-description">
+                                Checking this will mark these as UAT bugs and may require additional review.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="remarks" class="form-label">
+                            <i class="fas fa-comment"></i> Overall Remarks (Optional)
+                        </label>
+                        <textarea class="form-control" id="remarks" name="remarks" rows="2" placeholder="Add any general remarks about the bugs found..."></textarea>
+                    </div>
+
+                    <!-- Add Another Bug Button -->
+                    <button type="button" id="addBugBtn" class="btn-add-bug">
+                        <i class="fas fa-plus"></i> Add Another Bug
+                    </button>
+
+                    <!-- Bugs Container -->
+                    <div id="bugsContainer">
+                        <!-- Bug sections will be added here dynamically -->
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button type="button" id="submitBugsBtn" class="btn btn-danger">
+                    <i class="fas fa-paper-plane"></i> Submit All Bugs
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Professional Bug Reports Modal -->
+<div class="modal fade tester-modal" id="bugReportsModal" tabindex="-1" aria-labelledby="bugReportsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="bugReportsModalLabel">
+                    <i class="fas fa-bug me-2"></i>Bug Reports - <span id="modalCrfName"></span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="bugReportsContent" class="bug-reports-container">
+                    <!-- Bug reports will be loaded here dynamically -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Close
+                </button>
+                <button type="button" class="btn btn-primary" id="refreshBugsBtn">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Professional Preview Modal -->
+<div class="modal fade tester-modal preview-modal" id="previewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="previewModalLabel">
+                    <i class="fas fa-eye me-2"></i>Preview
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="previewContent" class="preview-content">
+                    <!-- Preview content will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Close
+                </button>
+                <a id="downloadPreviewBtn" class="btn btn-success" download>
+                    <i class="fas fa-download"></i> Download
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bug Section Template -->
+<template id="bugTemplate">
+    <div class="bug-section">
+        <div class="bug-section-header">
+            <h3><span class="bug-number">1</span> Bug Details</h3>
+            <button type="button" class="btn-remove-bug">
+                <i class="fas fa-times"></i> Remove
+            </button>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label required">
+                <i class="fas fa-heading"></i> Bug Title
+            </label>
+            <input type="text" class="form-control bug-title" name="bugTitles" required
+                   placeholder="Enter a descriptive title for the bug">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label required">
+                <i class="fas fa-align-left"></i> Bug Description
+            </label>
+            <textarea class="form-control bug-description" name="bugDescriptions" required rows="3"
+                      placeholder="Describe the bug in detail including steps to reproduce..."></textarea>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label class="form-label required">
+                        <i class="fas fa-exclamation-triangle"></i> Severity
+                    </label>
+                    <select class="form-select bug-severity" name="severities" required>
+                        <option value="">Select Severity</option>
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">
+                <i class="fas fa-paperclip"></i> Attachments (Optional)
+            </label>
+            <div class="file-upload-container">
+                <div class="file-upload-dropzone">
+                    <div class="file-upload-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <div class="file-upload-text">
+                        Click to upload files or drag and drop
+                    </div>
+                    <div class="file-upload-hint">
+                        Supports: Images, Excel, Word, PDF (Max 10MB each)
+                    </div>
+                </div>
+                <input type="file" class="d-none bug-attachments" multiple
+                       accept=".jpg,.jpeg,.png,.gif,.bmp,.xlsx,.xls,.docx,.doc,.pdf">
+                <div class="file-list"></div>
+            </div>
+        </div>
+    </div>
+</template>
+
+@section Scripts {
+    <script>
+        // DOM Elements
+        const searchBox = document.getElementById('searchBox');
+        const statusFilter = document.getElementById('statusFilter');
+        const priorityFilter = document.getElementById('priorityFilter');
+        const tiles = document.querySelectorAll('.tester-crf-tile');
+        const tileContainer = document.getElementById('tileContainer');
+
+        // Modal instances
+        let bugReportModal = null;
+        let bugReportsModal = null;
+        let previewModal = null;
+
+        // Bug reporting variables
+        let bugCount = 0;
+        let currentBugIndex = 0;
+        let currentCrfStatus = null;
+        let selectedTile = null;
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function () {
+            // Initialize Bootstrap modals
+            bugReportModal = new bootstrap.Modal(document.getElementById('bugReportModal'));
+            bugReportsModal = new bootstrap.Modal(document.getElementById('bugReportsModal'));
+            previewModal = new bootstrap.Modal(document.getElementById('previewModal'));
+
+            // Setup event listeners
+            setupFiltering();
+            setupBugReportModal();
+            setupBugReportsModal();
+            setupPreviewModal();
+
+            // Auto-fade alerts
+            setupAutoFadeAlerts();
+
+            // Add click handlers for action buttons
+            setupActionButtons();
+        });
+
+        // ========== FILTERING FUNCTIONALITY ==========
+        function setupFiltering() {
+            if (searchBox) searchBox.addEventListener('input', applyFilter);
+            if (statusFilter) statusFilter.addEventListener('change', applyFilter);
+            if (priorityFilter) priorityFilter.addEventListener('change', applyFilter);
+
+            // Initial filter application
+            applyFilter();
+        }
+
+        function applyFilter() {
+            const searchTerm = (searchBox?.value || '').toLowerCase();
+            const selectedStatus = statusFilter?.value || '';
+            const selectedPriority = priorityFilter?.value || '';
+
+            let visibleCount = 0;
+
+            tiles.forEach(tile => {
+                const tileText = tile.textContent.toLowerCase();
+                const tileStatus = tile.dataset.status;
+                const tilePriority = tile.dataset.priority;
+
+                const matchesSearch = !searchTerm || tileText.includes(searchTerm);
+                const matchesStatus = !selectedStatus || tileStatus === selectedStatus;
+                const matchesPriority = !selectedPriority || tilePriority === selectedPriority;
+
+                if (matchesSearch && matchesStatus && matchesPriority) {
+                    tile.style.display = 'flex';
+                    visibleCount++;
+                } else {
+                    tile.style.display = 'none';
+                    // Deselect if hidden
+                    if (tile.classList.contains('active')) {
+                        tile.classList.remove('active');
+                    }
+                }
+            });
+
+            // Show empty state if no tiles visible
+            showEmptyState(visibleCount === 0);
+        }
+
+        function showEmptyState(show) {
+            let existingEmptyState = tileContainer.querySelector('.tester-empty-state:not(.permanent)');
+
+            if (show && tiles.length > 0 && !existingEmptyState) {
+                const emptyState = document.createElement('div');
+                emptyState.className = 'tester-empty-state';
+                emptyState.innerHTML = `
+                                <div class="tester-empty-icon">
+                                    <i class="fas fa-search"></i>
+                                </div>
+                                <h3>No Matching CRFs Found</h3>
+                                <p>Try adjusting your search criteria or filters.</p>
+                                <button class="btn btn-outline-secondary" onclick="resetFilters()">
+                                    <i class="fas fa-redo"></i> Reset Filters
+                                </button>
+                            `;
+                tileContainer.appendChild(emptyState);
+            } else if (!show && existingEmptyState) {
+                existingEmptyState.remove();
+            }
+        }
+
+        window.resetFilters = function () {
+            if (searchBox) searchBox.value = '';
+            if (statusFilter) statusFilter.value = '';
+            if (priorityFilter) priorityFilter.value = '';
+            applyFilter();
+        };
+
+        // ========== CRF DETAIL PANE FUNCTIONALITY ==========
+        function openCRFDetail(id) {
+            // Deselect previously selected tile
+            if (selectedTile) {
+                selectedTile.classList.remove('active');
+            }
+
+            // Select current tile
+            const currentTile = document.querySelector(`.tester-crf-tile[data-id="${id}"]`);
+            if (currentTile) {
+                currentTile.classList.add('active');
+                selectedTile = currentTile;
+            }
+
+            // Use the layout's openDetail function
+            if (typeof window.openDetail === 'function') {
+                window.openDetail(id);
+            } else {
+                // Fallback: Open in modal
+                console.warn('Layout openDetail function not found');
+                if (typeof window.openFullDetail === 'function') {
+                    window.openFullDetail(id);
+                }
+            }
+        }
+
+        // ========== ACTION BUTTONS SETUP ==========
+        function setupActionButtons() {
+            // Details button click handlers
+            document.querySelectorAll('.details-btn').forEach(button => {
+                button.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    const crfId = this.closest('.tester-crf-tile').dataset.id;
+                    openCRFDetail(crfId);
+                });
+            });
+
+            // Prevent action buttons from triggering tile click
+            document.querySelectorAll('.action-button').forEach(button => {
+                button.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                });
+            });
+        }
+
+        // ========== BUG REPORT MODAL ==========
+        function setupBugReportModal() {
+            const modalElement = document.getElementById('bugReportModal');
+
+            modalElement.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+                const crfId = button.getAttribute('data-crfid');
+                currentCrfStatus = button.getAttribute('data-crfstatus');
+
+                document.getElementById('crfId').value = crfId;
+
+                // Show/hide UAT checkbox
+                const uatCheckboxContainer = document.getElementById('uatCheckboxContainer');
+                const uatCheckbox = document.getElementById('uatCheckbox');
+                const foundDuringUATField = document.getElementById('foundDuringUAT');
+
+                if (currentCrfStatus === 'UAT Pending') {
+                    uatCheckboxContainer.style.display = 'flex';
+                    uatCheckbox.checked = true;
+                    foundDuringUATField.value = 'true';
+                    modalElement.querySelector('.modal-title').innerHTML = '<i class="fas fa-bug me-2"></i>Report UAT Bugs';
+                } else {
+                    uatCheckboxContainer.style.display = 'none';
+                    uatCheckbox.checked = false;
+                    foundDuringUATField.value = 'false';
+                    modalElement.querySelector('.modal-title').innerHTML = '<i class="fas fa-bug me-2"></i>Report Bugs';
+                }
+
+                // Reset and add first bug section
+                bugCount = 0;
+                currentBugIndex = 0;
+                document.getElementById('bugsContainer').innerHTML = '';
+                addBugSection();
+            });
+
+            // UAT checkbox change handler
+            document.getElementById('uatCheckbox').addEventListener('change', function () {
+                document.getElementById('foundDuringUAT').value = this.checked ? 'true' : 'false';
+            });
+
+            // Add bug section button
+            document.getElementById('addBugBtn').addEventListener('click', addBugSection);
+
+            // Submit bugs button
+            document.getElementById('submitBugsBtn').addEventListener('click', submitBugs);
+        }
+
+        function addBugSection() {
+            const template = document.getElementById('bugTemplate');
+            const clone = template.content.cloneNode(true);
+
+            // Update bug number
+            const bugNumber = bugCount + 1;
+            clone.querySelector('.bug-number').textContent = bugNumber;
+
+            // Setup file input functionality
+            const bugIndex = currentBugIndex;
+            setupFileInput(clone, bugIndex);
+
+            // Add remove button event
+            clone.querySelector('.btn-remove-bug').addEventListener('click', function () {
+                if (bugCount > 1) {
+                    this.closest('.bug-section').remove();
+                    bugCount--;
+                    renumberBugSections();
+                } else {
+                    alert('You must have at least one bug section.');
+                }
+            });
+
+            document.getElementById('bugsContainer').appendChild(clone);
+            bugCount++;
+            currentBugIndex++;
+        }
+
+        function setupFileInput(section, bugIndex) {
+            const dropzone = section.querySelector('.file-upload-dropzone');
+            const fileInput = section.querySelector('.bug-attachments');
+            const fileList = section.querySelector('.file-list');
+
+            // Set unique name for file input
+            fileInput.name = `attachments_${bugIndex}`;
+
+            // Click dropzone to trigger file input
+            dropzone.addEventListener('click', function () {
+                fileInput.click();
+            });
+
+            // Handle file selection
+            fileInput.addEventListener('change', function (e) {
+                updateFileList(this, fileList, dropzone);
+            });
+
+            // Drag and drop functionality
+            ['dragover', 'dragenter'].forEach(event => {
+                dropzone.addEventListener(event, function (e) {
+                    e.preventDefault();
+                    this.classList.add('drag-over');
+                });
+            });
+
+            ['dragleave', 'dragend', 'drop'].forEach(event => {
+                dropzone.addEventListener(event, function (e) {
+                    e.preventDefault();
+                    this.classList.remove('drag-over');
+                });
+            });
+
+            dropzone.addEventListener('drop', function (e) {
+                e.preventDefault();
+                if (e.dataTransfer.files.length > 0) {
+                    fileInput.files = e.dataTransfer.files;
+                    updateFileList(fileInput, fileList, dropzone);
+                }
+            });
+        }
+
+        function updateFileList(input, fileList, dropzone) {
+            fileList.innerHTML = '';
+
+            if (input.files.length > 0) {
+                dropzone.querySelector('.file-upload-icon').innerHTML = '<i class="fas fa-check-circle"></i>';
+                dropzone.querySelector('.file-upload-text').textContent = `${input.files.length} file(s) selected`;
+
+                Array.from(input.files).forEach((file, index) => {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'file-item';
+                    fileItem.innerHTML = `
+                                    <div class="file-info">
+                                        <i class="fas fa-file"></i>
+                                        <span class="file-name">${file.name}</span>
+                                        <span class="file-size">(${formatFileSize(file.size)})</span>
+                                    </div>
+                                    <button type="button" class="btn-remove-file" data-index="${index}">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                `;
+                    fileList.appendChild(fileItem);
+                });
+
+                // Add remove file event listeners
+                fileList.querySelectorAll('.btn-remove-file').forEach(removeBtn => {
+                    removeBtn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        const index = parseInt(this.getAttribute('data-index'));
+                        removeFile(input, index, fileList, dropzone);
+                    });
+                });
+            } else {
+                dropzone.querySelector('.file-upload-icon').innerHTML = '<i class="fas fa-cloud-upload-alt"></i>';
+                dropzone.querySelector('.file-upload-text').textContent = 'Click to upload files or drag and drop';
+            }
+        }
+
+        function removeFile(input, index, fileList, dropzone) {
+            const dt = new DataTransfer();
+            const files = input.files;
+
+            for (let i = 0; i < files.length; i++) {
+                if (i !== index) {
+                    dt.items.add(files[i]);
+                }
+            }
+
+            input.files = dt.files;
+            updateFileList(input, fileList, dropzone);
+        }
+
+        function renumberBugSections() {
+            document.querySelectorAll('.bug-section').forEach((section, index) => {
+                section.querySelector('.bug-number').textContent = index + 1;
+            });
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        async function submitBugs() {
+            // Validate each bug section
+            const bugSections = document.querySelectorAll('.bug-section');
+            let isValid = true;
+            let hasAtLeastOneBug = false;
+
+            bugSections.forEach((section, index) => {
+                const title = section.querySelector('.bug-title').value.trim();
+                const description = section.querySelector('.bug-description').value.trim();
+                const severity = section.querySelector('.bug-severity').value;
+                let sectionValid = true;
+
+                if (!title) {
+                    showValidationError(section.querySelector('.bug-title'), 'Please enter a bug title');
+                    sectionValid = false;
+                }
+                if (!description) {
+                    showValidationError(section.querySelector('.bug-description'), 'Please enter a bug description');
+                    sectionValid = false;
+                }
+                if (!severity) {
+                    showValidationError(section.querySelector('.bug-severity'), 'Please select severity');
+                    sectionValid = false;
+                }
+
+                if (sectionValid) {
+                    hasAtLeastOneBug = true;
+                } else {
+                    isValid = false;
+                }
+            });
+
+            if (!hasAtLeastOneBug) {
+                alert('Please add at least one bug with all required fields filled.');
+                return;
+            }
+
+            if (!isValid) {
+                alert('Please fix the validation errors before submitting.');
+                return;
+            }
+
+            // Show loading state
+            const submitBtn = document.getElementById('submitBugsBtn');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+            submitBtn.disabled = true;
+
+            try {
+                const form = document.getElementById('bugReportForm');
+                const formData = new FormData(form);
+
+                // Use Url.Action to generate correct route
+                const response = await fetch('@Url.Action("SubmitMultipleBugs", "CRF")', {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                    },
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('Server error:', errorText);
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Close modal
+                    bugReportModal.hide();
+
+                    // Show success message
+                    showAlert('success', result.message + (result.foundDuringUAT ? ' (UAT Bugs)' : ''));
+
+                    // Reload page after delay
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    alert('Error: ' + result.message);
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                }
+            } catch (error) {
+                console.error('Submission error:', error);
+                alert('Failed to submit bugs: ' + error.message);
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        }
+
+        function showValidationError(input, message) {
+            input.classList.add('is-invalid');
+            // You could add a more sophisticated error display here
+        }
+
+        function showAlert(type, message) {
+            // Create alert element
+            const alert = document.createElement('div');
+            alert.className = `tester-alert tester-alert-${type} alert-dismissible fade show`;
+            alert.innerHTML = `
+                            <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-triangle'}"></i>
+                            ${message}
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                        `;
+
+            // Insert at beginning of container
+            const container = document.querySelector('.tester-alert-container');
+            if (container) {
+                container.insertBefore(alert, container.firstChild);
+
+                // Auto-remove after 5 seconds
+                setTimeout(() => {
+                    alert.remove();
+                }, 5000);
+            }
+        }
+
+        // ========== BUG REPORTS MODAL ==========
+        function setupBugReportsModal() {
+            const modalElement = document.getElementById('bugReportsModal');
+            let currentViewCrfId = null;
+
+            modalElement.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+                currentViewCrfId = button.getAttribute('data-crfid');
+                const crfName = button.getAttribute('data-crfname');
+
+                document.getElementById('modalCrfName').textContent = crfName;
+                loadBugReportsForView(currentViewCrfId);
+            });
+
+            // Refresh button
+            document.getElementById('refreshBugsBtn').addEventListener('click', function () {
+                if (currentViewCrfId) {
+                    loadBugReportsForView(currentViewCrfId);
+                }
+            });
+        }
+
+        async function loadBugReportsForView(crfId) {
+            const contentDiv = document.getElementById('bugReportsContent');
+
+            try {
+                contentDiv.innerHTML = `
+                                <div class="loading-spinner">
+                                    <i class="fas fa-spinner fa-spin"></i>
+                                    <p>Loading bug reports...</p>
+                                </div>
+                            `;
+
+                // Use Url.Action to generate correct route
+                const response = await fetch('@Url.Action("GetBugReports", "CRF")' + `?crfId=${crfId}`, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('Server error:', errorText);
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const html = await response.text();
+                contentDiv.innerHTML = html;
+
+                // Hide "Mark Fixed" buttons (for tester view)
+                contentDiv.querySelectorAll('button').forEach(btn => {
+                    if (btn.textContent.toLowerCase().includes('mark fixed')) {
+                        btn.style.display = 'none';
+                    }
+                });
+
+                // Setup attachment preview functionality
+                setupAttachmentPreview();
+            } catch (error) {
+                console.error('Error loading bug reports:', error);
+                contentDiv.innerHTML = `
+                                <div class="tester-empty-state">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <h5>Failed to load bug reports</h5>
+                                    <p>${error.message}</p>
+                                    <p>Please try again or contact support if the problem persists.</p>
+                                    <button class="btn btn-primary mt-3" onclick="loadBugReportsForView('${crfId}')">
+                                        <i class="fas fa-redo me-2"></i>Try Again
+                                    </button>
+                                </div>
+                            `;
+            }
+        }
+
+        function setupAttachmentPreview() {
+            // Setup preview buttons for attachments
+            document.querySelectorAll('.btn-preview, .btn-view').forEach(btn => {
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const attachmentId = this.getAttribute('data-attachment-id');
+                    if (attachmentId) {
+                        // Use Url.Action to generate correct route
+                        fetch('@Url.Action("GetAttachmentInfo", "CRF")' + `?attachmentId=${attachmentId}`)
+                            .then(response => {
+                                if (!response.ok) {
+                                    throw new Error(`HTTP error! status: ${response.status}`);
+                                }
+                                return response.json();
+                            })
+                            .then(data => {
+                                if (data.success) {
+                                    const fileUrl = '@Url.Action("DownloadBugAttachment", "CRF")' + `?attachmentId=${attachmentId}`;
+                                    openPreviewModal(fileUrl, data.fileName, data.fileType);
+                                } else {
+                                    downloadAttachment(attachmentId, 'attachment');
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error getting attachment info:', error);
+                                downloadAttachment(attachmentId, 'attachment');
+                            });
+                    }
+                });
+            });
+
+            // Setup download buttons
+            document.querySelectorAll('.btn-download').forEach(btn => {
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const attachmentId = this.getAttribute('data-attachment-id');
+                    const fileName = this.getAttribute('data-file-name') || 'attachment';
+                    if (attachmentId) {
+                        downloadAttachment(attachmentId, fileName);
+                    }
+                });
+            });
+        }
+
+        async function downloadAttachment(attachmentId, fileName) {
+            try {
+                // Use Url.Action to generate correct route
+                const response = await fetch('@Url.Action("DownloadBugAttachment", "CRF")' + `?attachmentId=${attachmentId}`);
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    a.download = fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                } else {
+                    alert('Failed to download attachment.');
+                }
+            } catch (error) {
+                console.error('Download error:', error);
+                alert('Error downloading attachment.');
+            }
+        }
+
+        // ========== PREVIEW MODAL ==========
+        function setupPreviewModal() {
+            window.openPreviewModal = function (fileUrl, fileName, fileType) {
+                const previewContent = document.getElementById('previewContent');
+                const previewModalLabel = document.getElementById('previewModalLabel');
+                const downloadBtn = document.getElementById('downloadPreviewBtn');
+
+                previewModalLabel.textContent = `Preview - ${fileName}`;
+                downloadBtn.href = fileUrl;
+                downloadBtn.download = fileName;
+
+                previewContent.innerHTML = '';
+
+                if (fileType.startsWith('image/')) {
+                    const img = document.createElement('img');
+                    img.src = fileUrl;
+                    img.alt = fileName;
+                    img.className = 'preview-image';
+                    previewContent.appendChild(img);
+                } else if (fileType === 'application/pdf') {
+                    const iframe = document.createElement('iframe');
+                    iframe.src = fileUrl;
+                    iframe.className = 'preview-pdf';
+                    iframe.title = `PDF Preview: ${fileName}`;
+                    previewContent.appendChild(iframe);
+                } else if (fileType.includes('excel') || fileType.includes('spreadsheet') ||
+                    fileType.includes('word') || fileType.includes('document')) {
+                    previewContent.innerHTML = `
+                                    <div class="preview-unsupported">
+                                        <i class="fas fa-file-excel fa-3x"></i>
+                                        <h5 class="mt-3">Office Document</h5>
+                                        <p>This file type cannot be previewed in the browser.</p>
+                                        <p>Click the download button to open it in the appropriate application.</p>
+                                    </div>
+                                `;
+                } else {
+                    previewContent.innerHTML = `
+                                    <div class="preview-unsupported">
+                                        <i class="fas fa-file fa-3x"></i>
+                                        <h5 class="mt-3">File Preview Unavailable</h5>
+                                        <p>This file type cannot be previewed in the browser.</p>
+                                        <p>Please download the file to view its contents.</p>
+                                    </div>
+                                `;
+                }
+
+                previewModal.show();
+            };
+        }
+
+        // ========== AUTO FADE ALERTS ==========
+        function setupAutoFadeAlerts() {
+            document.querySelectorAll('.tester-alert').forEach(alert => {
+                setTimeout(() => {
+                    alert.classList.add('fade');
+                    setTimeout(() => {
+                        alert.remove();
+                    }, 500);
+                }, 5000);
+            });
+        }
+
+        // Make functions available globally
+        window.loadBugReportsForView = loadBugReportsForView;
+        window.openPreviewModal = openPreviewModal;
+        window.downloadAttachment = downloadAttachment;
+        window.openCRFDetail = openCRFDetail;
+    </script>
+}

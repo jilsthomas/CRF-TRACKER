@@ -1,0 +1,91 @@
+﻿@model List<BugReport>
+@{
+    var crfId = ViewBag.CRFId;
+    var reporters = ViewBag.Reporters as Dictionary<string, string>;
+    var fixMode = ViewBag.FixMode as bool? ?? false;
+}
+
+@if (Model == null || !Model.Any())
+{
+    <div class="no-bugs-message">
+        <i class="fas fa-bug fa-2x"></i>
+        <p>No bug reports found for this CRF.</p>
+    </div>
+}
+else
+{
+    <div class="alert alert-info mb-3">
+        <i class="fas fa-info-circle"></i>
+        Fix bugs one by one. When all bugs are fixed, the CRF status will automatically update to "Bugs Fixed".
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <h5>Open Bugs (@Model.Count(b => b.Status != "Fixed"))</h5>
+        </div>
+        <div class="col-md-4 text-end">
+            <small class="text-muted">Total Bugs: @Model.Count | Fixed: @Model.Count(b => b.Status == "Fixed")</small>
+        </div>
+    </div>
+
+    @foreach (var bug in Model)
+    {
+        <div class="bug-report-card">
+            <div class="bug-report-header">
+                <div style="flex: 1;">
+                    <div class="bug-title">@bug.BugTitle</div>
+                    <div class="bug-meta">
+                        <span class="severity-badge severity-@bug.Severity.ToLower()">@bug.Severity</span>
+                        <span>Reported by: @(reporters.GetValueOrDefault(bug.ReportedByEmpCode) ?? bug.ReportedByEmpCode)</span>
+                        <span>@bug.ReportedAt.ToString("dd-MMM-yyyy HH:mm")</span>
+                        <span class="bug-status status-@(bug.Status?.ToLower() ?? "open")">@bug.Status</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bug-description">@bug.BugDescription</div>
+            
+            @if (bug.Attachments != null && bug.Attachments.Any())
+            {
+                <div class="attachments-section">
+                    <h6>Attachments:</h6>
+                    @foreach (var attachment in bug.Attachments)
+                    {
+                        <div class="attachment-item">
+                            <div class="attachment-info">
+                                <i class="fas fa-paperclip"></i>
+                                <span>@attachment.FileName</span>
+                                <span class="text-muted">(@((attachment.FileSize / 1024).ToString("0.##")) KB)</span>
+                            </div>
+                            <div class="attachment-actions">
+                                <button type="button" class="btn-download" onclick="downloadAttachment(@attachment.Id)">
+                                    <i class="fas fa-download"></i> Download
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            
+            <div class="bug-actions">
+                @if (bug.Status != "Fixed")
+                {
+                    <button type="button" class="btn-mark-fixed" 
+                            onclick="markBugFixed(@bug.Id, @bug.CRFId)">
+                        <i class="fas fa-check"></i> Mark as Fixed
+                    </button>
+                }
+                else
+                {
+                    <span style="color: var(--success); font-size: 0.8rem;">
+                        <i class="fas fa-check-circle"></i> Fixed
+                        @if (bug.FixedAt.HasValue)
+                        {
+                            <span class="text-muted">on @bug.FixedAt.Value.ToString("dd-MMM-yyyy HH:mm")</span>
+                        }
+                    </span>
+                }
+            </div>
+        </div>
+    }
+}

@@ -1,0 +1,1057 @@
+﻿@model List<CRFTracker.Models.CRFViewModel>
+@{
+    ViewData["Title"] = "User Dashboard";
+
+    int total = Model.Count;
+    int liveClosed = Model.Count(c => c.CRF.Status.Name == "Live and Closed");
+    int rejected = Model.Count(c => c.CRF.Status.Name == "Rejected");
+    int returned = Model.Count(c => c.CRF.Status.Name == "Returned");
+    int pending = total - liveClosed - rejected - returned;
+
+    double livePct = total == 0 ? 0 : Math.Round(100.0 * liveClosed / total, 1);
+    double pendingPct = total == 0 ? 0 : Math.Round(100.0 * pending / total, 1);
+    double rejectedPct = total == 0 ? 0 : Math.Round(100.0 * rejected / total, 1);
+    double returnedPct = total == 0 ? 0 : Math.Round(100.0 * returned / total, 1);
+}
+
+<style>
+    /* Dashboard Container */
+    .dashboard-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        height: 100%;
+        min-height: 0;
+        overflow-y: auto;
+        animation: fadeIn 0.5s ease-out;
+    }
+
+    /* Top Bar - Professional */
+    .dashboard-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 0;
+        border-bottom: 1px solid var(--border-primary);
+    }
+
+        .dashboard-topbar h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0;
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+            .dashboard-topbar h1 i {
+                color: var(--accent-primary);
+                font-size: 22px;
+            }
+
+    /* Enhanced Button Styles */
+    .btn-dashboard-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 22px;
+        background: var(--accent-gradient);
+        color: white;
+        border: none;
+        border-radius: var(--radius-md);
+        font-weight: 600;
+        font-size: 14px;
+        text-decoration: none;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: var(--shadow-sm);
+        cursor: pointer;
+    }
+
+        .btn-dashboard-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            background: linear-gradient(135deg, var(--accent-hover), #1E40AF);
+            color: white;
+        }
+
+        .btn-dashboard-primary:active {
+            transform: translateY(0);
+            box-shadow: var(--shadow-sm);
+        }
+
+    .btn-dashboard-warning {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        background: var(--warning-light);
+        color: var(--warning-primary);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        border-radius: var(--radius-sm);
+        font-weight: 600;
+        font-size: 12px;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        box-shadow: var(--shadow-xs);
+    }
+
+        .btn-dashboard-warning:hover {
+            background: var(--warning-primary);
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-sm);
+            border-color: var(--warning-primary);
+        }
+
+    .btn-dashboard-outline {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        background: transparent;
+        color: var(--text-secondary);
+        border: 1px solid var(--border-primary);
+        border-radius: var(--radius-md);
+        font-weight: 500;
+        font-size: 14px;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+        .btn-dashboard-outline:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border-color: var(--border-accent);
+            transform: translateY(-1px);
+        }
+
+    /* KPI Ribbon - Professional Cards with Progress Rings */
+    .dashboard-kpi-ribbon {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+    }
+
+    .dashboard-kpi-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-primary);
+        border-radius: var(--radius-lg);
+        padding: 22px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: var(--shadow-sm);
+        position: relative;
+        overflow: hidden;
+    }
+
+        .dashboard-kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+        }
+
+        .dashboard-kpi-card:nth-child(1)::before {
+            background: var(--success-primary);
+        }
+
+        .dashboard-kpi-card:nth-child(2)::before {
+            background: var(--accent-primary);
+        }
+
+        .dashboard-kpi-card:nth-child(3)::before {
+            background: var(--danger-primary);
+        }
+
+        .dashboard-kpi-card:nth-child(4)::before {
+            background: var(--warning-primary);
+        }
+
+        .dashboard-kpi-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+            border-color: var(--border-accent);
+        }
+
+    .dashboard-kpi-left .value {
+        font-size: 32px;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--text-primary);
+        font-feature-settings: "tnum";
+    }
+
+    .dashboard-kpi-left .label {
+        font-size: 13px;
+        color: var(--text-tertiary);
+        margin-top: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        font-weight: 600;
+    }
+
+    .dashboard-kpi-right {
+        margin-left: auto;
+        width: 64px;
+        height: 64px;
+        position: relative;
+        flex-shrink: 0;
+    }
+
+        .dashboard-kpi-right svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .dashboard-kpi-right circle {
+            fill: none;
+            stroke-width: 4;
+            stroke-linecap: round;
+        }
+
+        .dashboard-kpi-right .bg {
+            stroke: var(--bg-tertiary);
+        }
+
+        .dashboard-kpi-right .fg {
+            stroke-dasharray: 188.5; /* Circumference for r=30 */
+            stroke-dashoffset: 188.5;
+            animation: fillRing 1.2s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+            animation-delay: 0.3s;
+        }
+
+            .dashboard-kpi-right .fg.live {
+                stroke: var(--success-primary);
+            }
+
+            .dashboard-kpi-right .fg.pending {
+                stroke: var(--accent-primary);
+            }
+
+            .dashboard-kpi-right .fg.rejected {
+                stroke: var(--danger-primary);
+            }
+
+            .dashboard-kpi-right .fg.returned {
+                stroke: var(--warning-primary);
+            }
+
+    @@keyframes fillRing {
+        to {
+            stroke-dashoffset: calc(188.5 * (1 - var(--ring-progress)));
+        }
+    }
+
+    .kpi-percentage {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-primary);
+    }
+
+    /* Filter Bar - Professional */
+    .dashboard-filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        padding: 18px;
+        background: var(--bg-secondary);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-primary);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .dashboard-search-box,
+    .dashboard-filter-select {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-primary);
+        border-radius: var(--radius-md);
+        padding: 10px 16px;
+        color: var(--text-primary);
+        font-size: 14px;
+        min-width: 200px;
+        transition: all 0.3s ease;
+        font-family: 'Inter', sans-serif;
+        height: 44px;
+    }
+
+        .dashboard-search-box::placeholder {
+            color: var(--text-muted);
+        }
+
+        .dashboard-search-box:focus,
+        .dashboard-filter-select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+    .dashboard-search-box {
+        flex: 1 1 300px;
+    }
+
+    .dashboard-filter-select {
+        flex: 1 1 180px;
+    }
+
+    /* Tile Grid - Professional Cards */
+    .dashboard-tile-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 20px;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 4px 4px 20px 0;
+        flex: 1;
+    }
+
+        /* Scrollbar styling for tile grid */
+        .dashboard-tile-grid::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .dashboard-tile-grid::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+        }
+
+        .dashboard-tile-grid::-webkit-scrollbar-thumb {
+            background: var(--border-accent);
+            border-radius: 3px;
+        }
+
+            .dashboard-tile-grid::-webkit-scrollbar-thumb:hover {
+                background: var(--text-tertiary);
+            }
+
+    .dashboard-crf-tile {
+        background: var(--bg-card);
+        border: 1px solid var(--border-primary);
+        border-radius: var(--radius-lg);
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: pointer;
+        box-shadow: var(--shadow-sm);
+        animation: fadeIn 0.5s ease-out;
+        height: 200px;
+        min-height: 200px;
+        max-height: 200px;
+        overflow: hidden;
+        position: relative;
+    }
+
+        .dashboard-crf-tile:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-3px);
+            border-color: var(--border-accent);
+        }
+
+        .dashboard-crf-tile.active {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+    .dashboard-tile-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .dashboard-tile-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text-primary);
+        line-height: 1.4;
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    .dashboard-tile-id {
+        font-size: 12px;
+        color: var(--text-tertiary);
+        background: var(--bg-tertiary);
+        padding: 4px 10px;
+        border-radius: var(--radius-sm);
+        font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+        font-feature-settings: "tnum";
+        flex-shrink: 0;
+    }
+
+    .dashboard-tile-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 13px;
+        color: var(--text-tertiary);
+    }
+
+        .dashboard-tile-meta span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--bg-tertiary);
+            padding: 4px 10px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-primary);
+        }
+
+    .dashboard-tile-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: auto;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-primary);
+    }
+
+    /* Status Badges - Professional */
+    .dashboard-status-badge {
+        display: inline-block;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+        border: 1px solid;
+    }
+
+    .dashboard-status-liveandclosed {
+        background: var(--success-light);
+        color: var(--success-primary);
+        border-color: rgba(16, 185, 129, 0.2);
+    }
+
+    .dashboard-status-pending {
+        background: var(--info-light);
+        color: var(--info-primary);
+        border-color: rgba(14, 165, 233, 0.2);
+    }
+
+    .dashboard-status-rejected {
+        background: var(--danger-light);
+        color: var(--danger-primary);
+        border-color: rgba(239, 68, 68, 0.2);
+    }
+
+    .dashboard-status-returned {
+        background: var(--warning-light);
+        color: var(--warning-primary);
+        border-color: rgba(245, 158, 11, 0.2);
+    }
+
+    /* Priority Indicators */
+    .dashboard-priority-high {
+        color: var(--danger-primary);
+        font-weight: 600;
+    }
+
+    .dashboard-priority-medium {
+        color: var(--warning-primary);
+        font-weight: 600;
+    }
+
+    .dashboard-priority-low {
+        color: var(--success-primary);
+        font-weight: 600;
+    }
+
+    /* Created By Text */
+    .created-by-text {
+        font-size: 12px;
+        color: var(--text-tertiary);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+        .created-by-text i {
+            font-size: 11px;
+        }
+
+    /* Empty State - Professional */
+    .dashboard-empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 60px 20px;
+        text-align: center;
+        grid-column: 1 / -1;
+        background: var(--bg-secondary);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-primary);
+        margin: 20px 0;
+    }
+
+    .dashboard-empty-icon {
+        width: 80px;
+        height: 80px;
+        background: var(--bg-tertiary);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 20px;
+        border: 1px solid var(--border-primary);
+    }
+
+        .dashboard-empty-icon i {
+            font-size: 32px;
+            color: var(--text-tertiary);
+        }
+
+    .dashboard-empty-state h3 {
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 8px;
+    }
+
+    .dashboard-empty-state p {
+        font-size: 14px;
+        color: var(--text-secondary);
+        max-width: 400px;
+        margin-bottom: 24px;
+        line-height: 1.5;
+    }
+
+    /* Detail Pane Notification */
+    .detail-pane-notification {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: var(--accent-gradient);
+        color: white;
+        padding: 12px 20px;
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-lg);
+        z-index: 1000;
+        display: none;
+        align-items: center;
+        gap: 10px;
+        animation: slideInRight 0.3s ease-out;
+    }
+
+        .detail-pane-notification.show {
+            display: flex;
+        }
+
+    @@keyframes slideInRight {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    /* Mobile Responsive */
+    @@media (max-width: 768px) {
+        .dashboard-kpi-ribbon {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .dashboard-filter-bar {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .dashboard-search-box,
+        .dashboard-filter-select {
+            min-width: 100%;
+        }
+
+        .dashboard-tile-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .dashboard-crf-tile {
+            height: auto;
+            min-height: 180px;
+            max-height: none;
+        }
+
+        .dashboard-topbar {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+            .dashboard-topbar .btn-dashboard-primary {
+                width: 100%;
+                justify-content: center;
+            }
+    }
+
+    @@media (max-width: 480px) {
+        .dashboard-kpi-ribbon {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Animations */
+    @@keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Selection Indicator */
+    .selection-indicator {
+        position: absolute;
+        top: -1px;
+        left: -1px;
+        right: -1px;
+        height: 3px;
+        background: var(--accent-gradient);
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .dashboard-crf-tile.active .selection-indicator {
+        opacity: 1;
+    }
+</style>
+
+<div class="dashboard-container">
+    <!-- Top Bar with Title and Action Button -->
+    <div class="dashboard-topbar">
+        <h1><i class="fas fa-tachometer-alt"></i>CRF Dashboard</h1>
+        <a asp-action="Create" class="btn-dashboard-primary">
+            <i class="fas fa-plus-circle"></i> Create New CRF
+        </a>
+    </div>
+
+    <!-- KPI Ribbon with Progress Rings -->
+    <div class="dashboard-kpi-ribbon">
+        <!-- Live & Closed Card -->
+        <div class="dashboard-kpi-card">
+            <div class="dashboard-kpi-left">
+                <div class="value">@liveClosed</div>
+                <div class="label">Live & Closed</div>
+            </div>
+            <div class="dashboard-kpi-right">
+                <svg viewBox="0 0 70 70">
+                    <circle class="bg" cx="35" cy="35" r="30" />
+                    <circle class="fg live" cx="35" cy="35" r="30"
+                            style="--ring-progress: @(livePct/100); stroke-dashoffset: calc(188.5 * (1 - @(livePct/100)))" />
+                </svg>
+                <div class="kpi-percentage">@livePct%</div>
+            </div>
+        </div>
+
+        <!-- Pending Card -->
+        <div class="dashboard-kpi-card">
+            <div class="dashboard-kpi-left">
+                <div class="value">@pending</div>
+                <div class="label">Pending</div>
+            </div>
+            <div class="dashboard-kpi-right">
+                <svg viewBox="0 0 70 70">
+                    <circle class="bg" cx="35" cy="35" r="30" />
+                    <circle class="fg pending" cx="35" cy="35" r="30"
+                            style="--ring-progress: @(pendingPct/100); stroke-dashoffset: calc(188.5 * (1 - @(pendingPct/100)))" />
+                </svg>
+                <div class="kpi-percentage">@pendingPct%</div>
+            </div>
+        </div>
+
+        <!-- Rejected Card -->
+        <div class="dashboard-kpi-card">
+            <div class="dashboard-kpi-left">
+                <div class="value">@rejected</div>
+                <div class="label">Rejected</div>
+            </div>
+            <div class="dashboard-kpi-right">
+                <svg viewBox="0 0 70 70">
+                    <circle class="bg" cx="35" cy="35" r="30" />
+                    <circle class="fg rejected" cx="35" cy="35" r="30"
+                            style="--ring-progress: @(rejectedPct/100); stroke-dashoffset: calc(188.5 * (1 - @(rejectedPct/100)))" />
+                </svg>
+                <div class="kpi-percentage">@rejectedPct%</div>
+            </div>
+        </div>
+
+        <!-- Returned Card -->
+        <div class="dashboard-kpi-card">
+            <div class="dashboard-kpi-left">
+                <div class="value">@returned</div>
+                <div class="label">Returned</div>
+            </div>
+            <div class="dashboard-kpi-right">
+                <svg viewBox="0 0 70 70">
+                    <circle class="bg" cx="35" cy="35" r="30" />
+                    <circle class="fg returned" cx="35" cy="35" r="30"
+                            style="--ring-progress: @(returnedPct/100); stroke-dashoffset: calc(188.5 * (1 - @(returnedPct/100)))" />
+                </svg>
+                <div class="kpi-percentage">@returnedPct%</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="dashboard-filter-bar">
+        <input type="text" class="dashboard-search-box" id="searchBox" placeholder="Search CRFs by name, ID, or description...">
+        <select class="dashboard-filter-select" id="statusFilter">
+            <option value="">All Status</option>
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Returned">Returned</option>
+            <option value="Live and Closed">Live and Closed</option>
+        </select>
+        <select class="dashboard-filter-select" id="priorityFilter">
+            <option value="">All Priorities</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+        </select>
+        <button class="btn-dashboard-outline" id="resetFilters">
+            <i class="fas fa-redo"></i> Reset Filters
+        </button>
+    </div>
+
+    <!-- CRF Tile Grid -->
+    <div class="dashboard-tile-grid" id="tileContainer">
+        @if (Model.Count == 0)
+        {
+            <div class="dashboard-empty-state">
+                <div class="dashboard-empty-icon">
+                    <i class="fas fa-folder-open"></i>
+                </div>
+                <h3>No CRFs Found</h3>
+                <p>You haven't created any Change Request Forms yet. Create your first CRF to get started with the change management process.</p>
+                <a asp-action="Create" class="btn-dashboard-primary" style="padding: 12px 24px;">
+                    <i class="fas fa-plus-circle"></i> Create Your First CRF
+                </a>
+            </div>
+        }
+        else
+        {
+            @foreach (var item in Model)
+            {
+                var statusClass = item.CRF.Status.Name.Replace(" ", "").ToLower();
+                var statusDisplayClass = $"dashboard-status-{statusClass}";
+
+                <div class="dashboard-crf-tile"
+                     data-id="@item.CRF.CRFId"
+                     data-status="@item.CRF.Status.Name"
+                     data-priority="@item.CRF.Priority">
+
+                    <!-- Selection Indicator -->
+                    <div class="selection-indicator"></div>
+
+                    <div class="dashboard-tile-header">
+                        <div class="dashboard-tile-title" title="@item.CRF.Name">@item.CRF.Name</div>
+                        <div class="dashboard-tile-id">CRF#@item.CRF.CRFId</div>
+                    </div>
+
+                    <div class="dashboard-tile-meta">
+                        <span><i class="fas fa-tag"></i> @item.CRF.Type</span>
+                        <span><i class="fas fa-building"></i> @item.CRF.Department</span>
+                        <span class="dashboard-priority-@item.CRF.Priority.ToLower()">
+                            <i class="fas fa-flag"></i> @item.CRF.Priority
+                        </span>
+                    </div>
+
+                    <div class="dashboard-tile-footer">
+                        <span class="dashboard-status-badge @statusDisplayClass">
+                            @item.CRF.Status.Name
+                        </span>
+
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="created-by-text">
+                                <i class="fas fa-user"></i> @item.CRF.CreatedByEmpCode
+                            </span>
+
+                            @if (item.CRF.Status?.Name == "Returned")
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.CRF.CRFId"
+                                   class="btn-dashboard-warning"
+                                   onclick="event.stopPropagation()">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <!-- Detail Pane Notification -->
+    <div class="detail-pane-notification" id="detailNotification">
+        <i class="fas fa-info-circle"></i>
+        <span>CRF details opened in side panel</span>
+        <button class="btn-dashboard-outline btn-sm" onclick="closeDetailNotification()" style="margin-left: 10px; padding: 4px 8px;">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // DOM Elements
+            const searchBox = document.getElementById('searchBox');
+            const statusFilter = document.getElementById('statusFilter');
+            const priorityFilter = document.getElementById('priorityFilter');
+            const resetBtn = document.getElementById('resetFilters');
+            const tiles = document.querySelectorAll('.dashboard-crf-tile');
+            const tileContainer = document.getElementById('tileContainer');
+            const detailNotification = document.getElementById('detailNotification');
+            let selectedTile = null;
+
+            // Apply filter function
+            function applyFilter() {
+                const searchTerm = searchBox.value.toLowerCase().trim();
+                const statusValue = statusFilter.value;
+                const priorityValue = priorityFilter.value;
+
+                let visibleCount = 0;
+
+                tiles.forEach(tile => {
+                    const tileText = tile.textContent.toLowerCase();
+                    const tileStatus = tile.dataset.status;
+                    const tilePriority = tile.dataset.priority;
+
+                    const matchesSearch = !searchTerm || tileText.includes(searchTerm);
+                    const matchesStatus = !statusValue || tileStatus === statusValue;
+                    const matchesPriority = !priorityValue || tilePriority === priorityValue;
+
+                    if (matchesSearch && matchesStatus && matchesPriority) {
+                        tile.style.display = 'flex';
+                        visibleCount++;
+                    } else {
+                        tile.style.display = 'none';
+                        // If this tile was selected, deselect it
+                        if (tile.classList.contains('active')) {
+                            tile.classList.remove('active');
+                        }
+                    }
+                });
+
+                // Show empty state if no tiles visible
+                showEmptyState(visibleCount === 0);
+            }
+
+            // Show empty state for filtered results
+            function showEmptyState(show) {
+                let existingEmptyState = tileContainer.querySelector('.dashboard-empty-state:not(.permanent)');
+
+                if (show && tiles.length > 0 && !existingEmptyState) {
+                    const emptyState = document.createElement('div');
+                    emptyState.className = 'dashboard-empty-state';
+                    emptyState.innerHTML = `
+                                <div class="dashboard-empty-icon">
+                                    <i class="fas fa-search"></i>
+                                </div>
+                                <h3>No Matching CRFs Found</h3>
+                                <p>Try adjusting your search criteria or filters.</p>
+                                <button class="btn-dashboard-outline" onclick="resetFilters()" style="padding: 10px 20px;">
+                                    <i class="fas fa-redo"></i> Reset Filters
+                                </button>
+                            `;
+                    tileContainer.appendChild(emptyState);
+                } else if (!show && existingEmptyState) {
+                    existingEmptyState.remove();
+                }
+            }
+
+            // Reset all filters
+            window.resetFilters = function () {
+                searchBox.value = '';
+                statusFilter.value = '';
+                priorityFilter.value = '';
+                applyFilter();
+            };
+
+            // Open detail view - FIXED to work with layout's detail pane
+            function openCRFDetail(id) {
+                // Deselect previously selected tile
+                if (selectedTile) {
+                    selectedTile.classList.remove('active');
+                }
+
+                // Select current tile
+                const currentTile = document.querySelector(`.dashboard-crf-tile[data-id="${id}"]`);
+                if (currentTile) {
+                    currentTile.classList.add('active');
+                    selectedTile = currentTile;
+                }
+
+                // Show notification
+                detailNotification.classList.add('show');
+
+                // Auto-hide notification after 3 seconds
+                setTimeout(() => {
+                    detailNotification.classList.remove('show');
+                }, 3000);
+
+                // Use the layout's openDetail function
+                if (typeof window.openDetail === 'function') {
+                    window.openDetail(id);
+                } else {
+                    // Fallback: Open in modal
+                    console.warn('Layout openDetail function not found, opening in modal');
+                    if (typeof window.openFullDetail === 'function') {
+                        window.openFullDetail(id);
+                    }
+                }
+            }
+
+            // Close detail notification
+            window.closeDetailNotification = function () {
+                detailNotification.classList.remove('show');
+            };
+
+            // Add click handlers to tiles
+            tiles.forEach(tile => {
+                tile.addEventListener('click', function (e) {
+                    // Don't trigger if clicking on edit button
+                    if (e.target.closest('.btn-dashboard-warning') ||
+                        e.target.tagName === 'A' ||
+                        e.target.tagName === 'BUTTON') {
+                        return;
+                    }
+
+                    const id = this.dataset.id;
+                    if (id) {
+                        openCRFDetail(id);
+                    }
+                });
+            });
+
+            // Event listeners
+            searchBox.addEventListener('input', applyFilter);
+            statusFilter.addEventListener('change', applyFilter);
+            priorityFilter.addEventListener('change', applyFilter);
+            resetBtn.addEventListener('click', resetFilters);
+
+            // Initialize with any existing URL parameters (optional)
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('search')) {
+                searchBox.value = urlParams.get('search');
+            }
+            if (urlParams.has('status')) {
+                statusFilter.value = urlParams.get('status');
+            }
+            if (urlParams.has('priority')) {
+                priorityFilter.value = urlParams.get('priority');
+            }
+
+            // Apply initial filter
+            applyFilter();
+
+            // Add keyboard shortcuts
+            document.addEventListener('keydown', function (e) {
+                // Ctrl/Cmd + F to focus search
+                if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+                    e.preventDefault();
+                    searchBox.focus();
+                    searchBox.select();
+                }
+
+                // Escape to reset filters
+                if (e.key === 'Escape') {
+                    resetFilters();
+                }
+            });
+
+            // Listen for detail pane close event
+            document.addEventListener('click', function (e) {
+                if (e.target.closest('.btn-details') ||
+                    (e.target.classList.contains('detail-pane') && !e.target.closest('.detail-content'))) {
+                    // Deselect tile when detail pane is closed
+                    if (selectedTile) {
+                        selectedTile.classList.remove('active');
+                        selectedTile = null;
+                    }
+                }
+            });
+
+            // Animate KPI cards on scroll
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.animationPlayState = 'running';
+                    }
+                });
+            }, observerOptions);
+
+            // Observe KPI cards for animation
+            document.querySelectorAll('.dashboard-kpi-card').forEach(card => {
+                observer.observe(card);
+            });
+
+            // Initialize button tooltips
+            const buttons = document.querySelectorAll('.btn-dashboard-primary, .btn-dashboard-warning, .btn-dashboard-outline');
+            buttons.forEach(btn => {
+                if (btn.title) {
+                    btn.addEventListener('mouseenter', function () {
+                        this.style.transform = 'translateY(-2px)';
+                        this.style.boxShadow = 'var(--shadow-md)';
+                    });
+
+                    btn.addEventListener('mouseleave', function () {
+                        this.style.transform = 'translateY(0)';
+                        this.style.boxShadow = 'var(--shadow-sm)';
+                    });
+                }
+            });
+
+            // Check if detail pane is already open on page load
+            const detailPane = document.getElementById('detailPane');
+            if (detailPane && detailPane.classList.contains('active')) {
+                // Try to find and select the corresponding tile
+                const detailContent = document.getElementById('detailContent');
+                const crfIdMatch = detailContent.innerHTML.match(/CRF ID.*?(\d+)/i);
+                if (crfIdMatch && crfIdMatch[1]) {
+                    const currentTile = document.querySelector(`.dashboard-crf-tile[data-id="${crfIdMatch[1]}"]`);
+                    if (currentTile) {
+                        currentTile.classList.add('active');
+                        selectedTile = currentTile;
+                    }
+                }
+            }
+        });
+    </script>
+}

@@ -1,0 +1,482 @@
+﻿@model CRFTracker.Models.TesterBugReportFilterViewModel
+@{
+    ViewData["Title"] = "Bug Report Generator";
+    Layout = "_Layout";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-bug"></i> Bug Report Generator
+                    </h4>
+                    <small>Generate Excel reports for bug reports</small>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            @TempData["Success"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+                    @if (TempData["Warning"] != null)
+                    {
+                        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                            @TempData["Warning"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    <form asp-action="DownloadTesterBugReport" method="post" id="bugReportForm">
+                        @Html.AntiForgeryToken()
+
+                        <div class="row g-3">
+                            <!-- Date Range -->
+                            <div class="col-md-6">
+                                <label asp-for="StartDate" class="form-label"></label>
+                                <input asp-for="StartDate" type="date" class="form-control" />
+                                <span asp-validation-for="StartDate" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="EndDate" class="form-label"></label>
+                                <input asp-for="EndDate" type="date" class="form-control" />
+                                <span asp-validation-for="EndDate" class="text-danger"></span>
+                            </div>
+
+                            <!-- CRF Selection -->
+                            <!-- CRF Selection -->
+                            <div class="col-md-6">
+                                <label asp-for="CRFId" class="form-label"></label>
+                                <select asp-for="CRFId" class="form-control form-select">
+                                    <option value="">-- All CRFs --</option>
+                                    @if (Model.CRFs != null && Model.CRFs.Any())
+                                    {
+                                        @foreach (var crf in Model.CRFs)
+                                        {
+                                            <option value="@crf.CRFId">@crf.Name</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+
+                            <!-- Report Type -->
+                            <div class="col-md-6">
+                                <label asp-for="ReportType" class="form-label"></label>
+                                <select asp-for="ReportType" class="form-control form-select">
+                                    @foreach (var type in Model.ReportTypes)
+                                    {
+                                        <option value="@type">@type</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="ReportType" class="text-danger"></span>
+                            </div>
+
+                            <!-- Severity Filter -->
+                            <div class="col-md-4">
+                                <label asp-for="Severity" class="form-label"></label>
+                                <select asp-for="Severity" class="form-control form-select">
+                                    <option value="">-- All Severities --</option>
+                                    @foreach (var severity in Model.Severities)
+                                    {
+                                        <option value="@severity">@severity</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <!-- Status Filter -->
+                            <div class="col-md-4">
+                                <label asp-for="Status" class="form-label"></label>
+                                <select asp-for="Status" class="form-control form-select">
+                                    <option value="">-- All Statuses --</option>
+                                    @foreach (var status in Model.Statuses)
+                                    {
+                                        <option value="@status">@status</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <!-- UAT Filter -->
+                            <div class="col-md-4">
+                                <label asp-for="FoundDuringUAT" class="form-label"></label>
+                                <select asp-for="FoundDuringUAT" class="form-control form-select">
+                                    <option value="">-- All Bugs --</option>
+                                    <option value="true">UAT Bugs Only</option>
+                                    <option value="false">Non-UAT Bugs Only</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between">
+                                    <button type="button" class="btn btn-secondary" onclick="resetForm()">
+                                        <i class="fas fa-redo"></i> Reset Filters
+                                    </button>
+                                    <button type="submit" class="btn btn-success" id="generateReportBtn">
+                                        <i class="fas fa-file-excel"></i> Generate Excel Report
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Quick Filter Buttons -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h6>Quick Filters:</h6>
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="setQuickFilter('last7Days')">
+                                    Last 7 Days
+                                </button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="setQuickFilter('last30Days')">
+                                    Last 30 Days
+                                </button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="setQuickFilter('currentMonth')">
+                                    This Month
+                                </button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="setQuickFilter('openBugs')">
+                                    Open Bugs Only
+                                </button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="setQuickFilter('uatBugs')">
+                                    UAT Bugs Only
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Report Preview Section -->
+                    <div class="row mt-5" id="previewSection" style="display: none;">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header bg-info text-white">
+                                    <h5 class="mb-0"><i class="fas fa-eye"></i> Report Preview</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-hover" id="previewTable">
+                                            <thead class="table-dark">
+                                                <tr>
+                                                    <th>Bug ID</th>
+                                                    <th>Title</th>
+                                                    <th>Severity</th>
+                                                    <th>Status</th>
+                                                    <th>Reported Date</th>
+                                                    <th>CRF</th>
+                                                    <th>UAT</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="previewTableBody">
+                                                <!-- Preview data will be loaded here via AJAX -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="text-center mt-3">
+                                        <button type="button" class="btn btn-primary" onclick="loadPreview()">
+                                            <i class="fas fa-sync"></i> Refresh Preview
+                                        </button>
+                                        <span class="ms-3 text-muted" id="previewCount">Showing 0 bugs</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-light">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle"></i>
+                                This report will include all bugs that you have reported or have access to.
+                            </small>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <button type="button" class="btn btn-outline-info btn-sm" onclick="togglePreview()">
+                                <i class="fas fa-chart-bar"></i> Toggle Preview
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .card {
+            border: none;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+        }
+
+        .card-header {
+            border-radius: 0.5rem 0.5rem 0 0 !important;
+        }
+
+        .form-label {
+            font-weight: 500;
+            color: #495057;
+        }
+
+        .btn-group .btn {
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+
+        #previewTable {
+            font-size: 0.9rem;
+        }
+
+        .badge-severity-critical {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .badge-severity-high {
+            background-color: #fd7e14;
+            color: white;
+        }
+
+        .badge-severity-medium {
+            background-color: #ffc107;
+            color: #212529;
+        }
+
+        .badge-severity-low {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .badge-status-open {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .badge-status-fixed {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .badge-status-closed {
+            background-color: #17a2b8;
+            color: white;
+        }
+
+        .badge-status-rejected {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .badge {
+            padding: 0.25em 0.6em;
+            font-size: 0.75em;
+            font-weight: 600;
+            border-radius: 10rem;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        // Set default dates
+        document.addEventListener('DOMContentLoaded', function () {
+            const today = new Date().toISOString().split('T')[0];
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+            if (!document.getElementById('StartDate').value) {
+                document.getElementById('StartDate').value = thirtyDaysAgo.toISOString().split('T')[0];
+            }
+            if (!document.getElementById('EndDate').value) {
+                document.getElementById('EndDate').value = today;
+            }
+
+            // Load initial preview
+            setTimeout(loadPreview, 500);
+        });
+
+        // Quick filter functions
+        function setQuickFilter(type) {
+            const today = new Date();
+            const startDate = document.getElementById('StartDate');
+            const endDate = document.getElementById('EndDate');
+            const status = document.getElementById('Status');
+            const uat = document.getElementById('FoundDuringUAT');
+
+            switch (type) {
+                case 'last7Days':
+                    const sevenDaysAgo = new Date();
+                    sevenDaysAgo.setDate(today.getDate() - 7);
+                    startDate.value = sevenDaysAgo.toISOString().split('T')[0];
+                    endDate.value = today.toISOString().split('T')[0];
+                    status.value = '';
+                    uat.value = '';
+                    break;
+
+                case 'last30Days':
+                    const thirtyDaysAgo = new Date();
+                    thirtyDaysAgo.setDate(today.getDate() - 30);
+                    startDate.value = thirtyDaysAgo.toISOString().split('T')[0];
+                    endDate.value = today.toISOString().split('T')[0];
+                    status.value = '';
+                    uat.value = '';
+                    break;
+
+                case 'currentMonth':
+                    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+                    startDate.value = firstDay.toISOString().split('T')[0];
+                    endDate.value = today.toISOString().split('T')[0];
+                    status.value = '';
+                    uat.value = '';
+                    break;
+
+                case 'openBugs':
+                    status.value = 'Open';
+                    uat.value = '';
+                    break;
+
+                case 'uatBugs':
+                    status.value = '';
+                    uat.value = 'true';
+                    break;
+            }
+
+            // Reload preview
+            loadPreview();
+        }
+
+        // Reset form
+        function resetForm() {
+            document.getElementById('bugReportForm').reset();
+            const today = new Date().toISOString().split('T')[0];
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+            document.getElementById('StartDate').value = thirtyDaysAgo.toISOString().split('T')[0];
+            document.getElementById('EndDate').value = today;
+            document.getElementById('Status').value = '';
+            document.getElementById('FoundDuringUAT').value = '';
+
+            loadPreview();
+        }
+
+        // Toggle preview section
+        function togglePreview() {
+            const previewSection = document.getElementById('previewSection');
+            if (previewSection.style.display === 'none') {
+                previewSection.style.display = 'block';
+                loadPreview();
+            } else {
+                previewSection.style.display = 'none';
+            }
+        }
+
+        // Load preview data via AJAX
+        function loadPreview() {
+            const formData = new FormData(document.getElementById('bugReportForm'));
+
+            // Show loading state
+            const previewBody = document.getElementById('previewTableBody');
+            previewBody.innerHTML = `
+                        <tr>
+                            <td colspan="7" class="text-center">
+                                <div class="spinner-border spinner-border-sm" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                Loading preview...
+                            </td>
+                        </tr>
+                    `;
+
+            // Convert form data to query string
+            const params = new URLSearchParams();
+            for (const [key, value] of formData) {
+                if (value) {
+                    params.append(key, value);
+                }
+            }
+
+            // Make AJAX request to preview endpoint
+            fetch('@Url.Action("PreviewBugReport", "CRF")?' + params.toString())
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updatePreviewTable(data.bugs);
+                        document.getElementById('previewCount').textContent =
+                            `Showing ${data.totalCount} bugs (${data.openCount} open, ${data.fixedCount} fixed)`;
+                    } else {
+                        previewBody.innerHTML = `
+                                    <tr>
+                                        <td colspan="7" class="text-center text-danger">
+                                            Error loading preview: ${data.message}
+                                        </td>
+                                    </tr>
+                                `;
+                    }
+                })
+                .catch(error => {
+                    previewBody.innerHTML = `
+                                <tr>
+                                    <td colspan="7" class="text-center text-danger">
+                                        Error loading preview. Please try again.
+                                    </td>
+                                </tr>
+                            `;
+                    console.error('Error:', error);
+                });
+        }
+
+        // Update preview table
+        function updatePreviewTable(bugs) {
+            const previewBody = document.getElementById('previewTableBody');
+
+            if (!bugs || bugs.length === 0) {
+                previewBody.innerHTML = `
+                            <tr>
+                                <td colspan="7" class="text-center text-muted">
+                                    No bugs found matching the current filters.
+                                </td>
+                            </tr>
+                        `;
+                return;
+            }
+
+            let html = '';
+            bugs.forEach(bug => {
+                const severityClass = `badge badge-severity-${bug.severity.toLowerCase()}`;
+                const statusClass = `badge badge-status-${bug.status.toLowerCase()}`;
+
+                html += `
+                            <tr>
+                                <td>#${bug.bugId}</td>
+                                <td>${bug.bugTitle}</td>
+                                <td><span class="${severityClass}">${bug.severity}</span></td>
+                                <td><span class="${statusClass}">${bug.status}</span></td>
+                                <td>${new Date(bug.reportedAt).toLocaleDateString()}</td>
+                                <td>CRF-${bug.crfId}</td>
+                                <td>${bug.foundDuringUAT ? '<i class="fas fa-check text-success"></i>' : '<i class="fas fa-times text-danger"></i>'}</td>
+                            </tr>
+                        `;
+            });
+
+            previewBody.innerHTML = html;
+        }
+
+        // Form submission loading state
+        document.getElementById('bugReportForm').addEventListener('submit', function () {
+            const btn = document.getElementById('generateReportBtn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating Report...';
+            btn.disabled = true;
+        });
+    </script>
+}

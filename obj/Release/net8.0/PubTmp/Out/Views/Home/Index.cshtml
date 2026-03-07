@@ -1,0 +1,17 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<div class="container mt-5">
+    <h1 class="text-center">Welcome to CRF Tracker</h1>
+    <div class="card mt-4">
+        <div class="card-body">
+            <h4 class="card-title">User Information</h4>
+            <p class="card-text"><strong>Employee Code:</strong> @ViewBag.User</p>
+            <p class="card-text"><strong>Role:</strong> @ViewBag.Role</p>
+        </div>
+    </div>
+    <div class="text-center mt-4">
+        <a href="@Url.Action("Logout", "Account")" class="btn btn-primary">Logout (@ViewBag.User)</a>
+    </div>
+</div>

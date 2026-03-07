@@ -1,0 +1,59 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<RazorCompileOnBuild>true</RazorCompileOnBuild>
+		<RazorCompileOnPublish>true</RazorCompileOnPublish>
+
+		<!-- Production optimizations -->
+		<Optimize>true</Optimize>
+		<DebugType>none</DebugType>
+		<DebugSymbols>false</DebugSymbols>
+		<OutputType>Exe</OutputType>
+
+		<!-- Web applications should NOT use single-file publishing -->
+		<PublishSingleFile>false</PublishSingleFile>
+		<SelfContained>false</SelfContained>
+
+		<!-- Disable ReadyToRun for framework-dependent deployment -->
+		<PublishReadyToRun>false</PublishReadyToRun>
+
+		<!-- Disable trimming for web apps (can break reflection) -->
+		<PublishTrimmed>false</PublishTrimmed>
+
+		<!-- Globalization settings -->
+		<InvariantGlobalization>false</InvariantGlobalization>
+
+		<!-- Security -->
+		<EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
+
+		<!-- Copy Razor views as files (optional) -->
+		<CopyRazorGenerateFilesToPublishDirectory>true</CopyRazorGenerateFilesToPublishDirectory>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+		<PackageReference Include="ClosedXML" Version="0.105.0" />
+		<PackageReference Include="itext7" Version="9.3.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.8" />
+		<PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="8.0.8" />
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" Version="8.0.8" />
+		<PackageReference Include="Microsoft.AspNetCore.SignalR" Version="1.2.0" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.8" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.8">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+	</ItemGroup>
+
+	<!-- Ensure wwwroot and Views are included in publish -->
+	<ItemGroup>
+		<Content Update="wwwroot\**\*" CopyToPublishDirectory="PreserveNewest" />
+		<Content Update="Views\**\*.cshtml" CopyToPublishDirectory="PreserveNewest" />
+		<Content Update="appsettings.json" CopyToPublishDirectory="PreserveNewest" />
+		<Content Update="appsettings.*.json" CopyToPublishDirectory="PreserveNewest" />
+	</ItemGroup>
+
+</Project>

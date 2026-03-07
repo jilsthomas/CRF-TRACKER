@@ -1,0 +1,1909 @@
+﻿@model List<CRFTracker.Models.CRFViewModel>
+@{
+    ViewData["Title"] = "CTO Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    // Calculate statistics
+    int total = Model.Count;
+    int pending = Model.Count(c => c.CRF.Status?.Name == "Pending");
+    int recommended = Model.Count(c => c.CRF.Status?.Name == "Recommended");
+    int returned = Model.Count(c => c.CRF.Status?.Name == "Returned");
+}
+
+@section Styles {
+    <style>
+        /* Dashboard Container - Professional Light Theme */
+        .dashboard-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            height: 100%;
+            min-height: 0;
+            overflow-y: auto;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        /* Compact Top Bar */
+        .dashboard-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-primary);
+            flex-shrink: 0;
+        }
+
+            .dashboard-topbar h1 {
+                font-size: 20px;
+                font-weight: 700;
+                color: var(--text-primary);
+                margin: 0;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+                .dashboard-topbar h1 i {
+                    color: var(--accent-primary);
+                    font-size: 18px;
+                }
+
+        /* Stats Summary - Compact */
+        .dashboard-stats-summary {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-primary);
+        }
+
+            .stat-item i {
+                font-size: 12px;
+            }
+
+        .stat-pending {
+            color: var(--accent-primary);
+        }
+
+        .stat-recommended {
+            color: var(--warning-primary);
+        }
+
+        .stat-returned {
+            color: var(--danger-primary);
+        }
+
+        /* Enhanced Button Styles */
+        .btn-dashboard-outline {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            font-weight: 500;
+            font-size: 13px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+            .btn-dashboard-outline:hover {
+                background: var(--bg-hover);
+                color: var(--text-primary);
+                border-color: var(--border-accent);
+                transform: translateY(-1px);
+            }
+
+        /* Professional Notification System */
+        .notification-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 400px;
+        }
+
+        .notification {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: 0;
+            box-shadow: var(--shadow-xl);
+            border-left: 4px solid;
+            animation: slideInRight 0.3s ease-out;
+            overflow: hidden;
+            width: 100%;
+            min-width: 300px;
+        }
+
+            .notification.hiding {
+                animation: slideOutRight 0.3s ease-out;
+            }
+
+        .notification-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+        .notification-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .notification-close {
+            background: transparent;
+            border: none;
+            color: var(--text-tertiary);
+            font-size: 14px;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: var(--radius-sm);
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+        }
+
+            .notification-close:hover {
+                background: var(--bg-hover);
+                color: var(--text-primary);
+                transform: rotate(90deg);
+            }
+
+        .notification-body {
+            padding: 20px;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text-primary);
+        }
+
+        /* Notification Types */
+        .notification-welcome {
+            border-left-color: var(--accent-primary);
+            background: linear-gradient(135deg, var(--accent-primary), #1E40AF);
+            color: white;
+        }
+
+            .notification-welcome .notification-header {
+                background: rgba(255, 255, 255, 0.1);
+                border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            }
+
+            .notification-welcome .notification-title {
+                color: white;
+            }
+
+            .notification-welcome .notification-body {
+                color: rgba(255, 255, 255, 0.9);
+            }
+
+            .notification-welcome .notification-close {
+                color: rgba(255, 255, 255, 0.7);
+            }
+
+                .notification-welcome .notification-close:hover {
+                    background: rgba(255, 255, 255, 0.2);
+                    color: white;
+                }
+
+        .notification-success {
+            border-left-color: var(--success-primary);
+        }
+
+            .notification-success .notification-title {
+                color: var(--success-primary);
+            }
+
+        .notification-error {
+            border-left-color: var(--danger-primary);
+        }
+
+            .notification-error .notification-title {
+                color: var(--danger-primary);
+            }
+
+        .notification-info {
+            border-left-color: var(--accent-primary);
+        }
+
+            .notification-info .notification-title {
+                color: var(--accent-primary);
+            }
+
+        .notification-warning {
+            border-left-color: var(--warning-primary);
+        }
+
+            .notification-warning .notification-title {
+                color: var(--warning-primary);
+            }
+
+        @@keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @@keyframes slideOutRight {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+
+        /* Filter Bar - Compact */
+        .dashboard-filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            padding: 14px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-primary);
+            box-shadow: var(--shadow-sm);
+            flex-shrink: 0;
+        }
+
+        .dashboard-search-box,
+        .dashboard-filter-select {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            padding: 8px 14px;
+            color: var(--text-primary);
+            font-size: 13px;
+            min-width: 180px;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+            height: 38px;
+        }
+
+            .dashboard-search-box::placeholder {
+                color: var(--text-muted);
+                font-size: 13px;
+            }
+
+            .dashboard-search-box:focus,
+            .dashboard-filter-select:focus {
+                outline: none;
+                border-color: var(--accent-primary);
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            }
+
+        .dashboard-search-box {
+            flex: 1 1 280px;
+        }
+
+        .dashboard-filter-select {
+            flex: 1 1 160px;
+        }
+
+        /* Tile Grid - Improved for Content Visibility */
+        .dashboard-tile-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 18px;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 4px 4px 20px 0;
+            flex: 1;
+        }
+
+            /* Scrollbar styling for tile grid */
+            .dashboard-tile-grid::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            .dashboard-tile-grid::-webkit-scrollbar-track {
+                background: var(--bg-tertiary);
+                border-radius: 3px;
+            }
+
+            .dashboard-tile-grid::-webkit-scrollbar-thumb {
+                background: var(--border-accent);
+                border-radius: 3px;
+            }
+
+                .dashboard-tile-grid::-webkit-scrollbar-thumb:hover {
+                    background: var(--text-tertiary);
+                }
+
+        /* CRF Tiles - Optimized for Better Content Visibility */
+        .dashboard-crf-tile {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            animation: fadeIn 0.5s ease-out;
+            height: 180px; /* Reduced from 220px */
+            min-height: 180px;
+            max-height: 180px;
+            overflow: hidden;
+            position: relative;
+        }
+
+            .dashboard-crf-tile:hover {
+                box-shadow: var(--shadow-lg);
+                transform: translateY(-2px);
+                border-color: var(--border-accent);
+            }
+
+            .dashboard-crf-tile.active {
+                border-color: var(--accent-primary);
+                box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+            }
+
+        /* Selection Indicator */
+        .selection-indicator {
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            right: -1px;
+            height: 3px;
+            background: var(--accent-gradient);
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .dashboard-crf-tile.active .selection-indicator {
+            opacity: 1;
+        }
+
+        /* Compact Tile Header */
+        .dashboard-tile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .dashboard-tile-title-wrapper {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .dashboard-tile-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.4;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            margin-bottom: 4px;
+        }
+
+        .dashboard-tile-id {
+            font-size: 11px;
+            color: var(--text-tertiary);
+            background: var(--bg-tertiary);
+            padding: 3px 8px;
+            border-radius: var(--radius-sm);
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-feature-settings: "tnum";
+            display: inline-block;
+        }
+
+        .dashboard-status-container {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        /* Status Badges - Compact */
+        .dashboard-status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 16px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            border: 1px solid;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            line-height: 1;
+        }
+
+        .dashboard-status-pending {
+            background: var(--info-light);
+            color: var(--info-primary);
+            border-color: rgba(14, 165, 233, 0.2);
+        }
+
+        .dashboard-status-recommended {
+            background: var(--warning-light);
+            color: var(--warning-primary);
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+
+        .dashboard-status-returned {
+            background: var(--danger-light);
+            color: var(--danger-primary);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        .dashboard-status-approved {
+            background: var(--success-light);
+            color: var(--success-primary);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        .dashboard-status-rejected {
+            background: var(--bg-tertiary);
+            color: var(--text-tertiary);
+            border-color: var(--border-primary);
+        }
+
+        /* Special Badges - Compact */
+        .dashboard-special-badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            line-height: 1;
+        }
+
+        .dashboard-dept-head-badge {
+            background: var(--success-light);
+            color: var(--success-primary);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .dashboard-ready-badge {
+            background: rgba(37, 99, 235, 0.1);
+            color: var(--accent-primary);
+            border: 1px solid rgba(37, 99, 235, 0.2);
+        }
+
+        .dashboard-action-taken-badge {
+            background: rgba(14, 165, 233, 0.1);
+            color: var(--info-primary);
+            border: 1px solid rgba(14, 165, 233, 0.2);
+        }
+
+        .dashboard-returned-badge {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger-primary);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .dashboard-resubmitted-badge {
+            background: rgba(139, 92, 246, 0.1);
+            color: #8B5CF6;
+            border: 1px solid rgba(139, 92, 246, 0.2);
+        }
+
+        /* Essential Tile Content - Optimized Layout */
+        .dashboard-tile-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow: hidden;
+        }
+
+        .dashboard-essential-info {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .info-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex: 1;
+            min-width: 0;
+        }
+
+            .info-item i {
+                color: var(--text-tertiary);
+                font-size: 11px;
+                min-width: 14px;
+            }
+
+        .info-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Priority Indicators */
+        .dashboard-priority-high {
+            color: var(--danger-primary);
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .dashboard-priority-medium {
+            color: var(--warning-primary);
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .dashboard-priority-low {
+            color: var(--success-primary);
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        /* Compact Tile Footer */
+        .dashboard-tile-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-primary);
+        }
+
+        .created-by-text {
+            font-size: 11px;
+            color: var(--text-tertiary);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+            .created-by-text i {
+                font-size: 10px;
+            }
+
+        /* Action Button - Highly Visible & Compact */
+        .dashboard-action-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 14px;
+            background: var(--accent-gradient);
+            color: white;
+            border: none;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 12px;
+            text-decoration: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow-sm);
+            cursor: pointer;
+            white-space: nowrap;
+            line-height: 1;
+        }
+
+            .dashboard-action-btn:hover {
+                transform: translateY(-2px);
+                box-shadow: var(--shadow-md);
+                background: linear-gradient(135deg, var(--accent-hover), #1E40AF);
+                color: white;
+            }
+
+            .dashboard-action-btn:active {
+                transform: translateY(0);
+                box-shadow: var(--shadow-sm);
+            }
+
+            .dashboard-action-btn i {
+                font-size: 11px;
+            }
+
+        .dashboard-no-action-text {
+            color: var(--text-tertiary);
+            font-size: 12px;
+            font-style: italic;
+        }
+
+        /* Empty State */
+        .dashboard-empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            text-align: center;
+            grid-column: 1 / -1;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-primary);
+            margin: 20px 0;
+        }
+
+        .dashboard-empty-icon {
+            width: 60px;
+            height: 60px;
+            background: var(--bg-tertiary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            border: 1px solid var(--border-primary);
+        }
+
+            .dashboard-empty-icon i {
+                font-size: 24px;
+                color: var(--text-tertiary);
+            }
+
+        .dashboard-empty-state h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .dashboard-empty-state p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            max-width: 400px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* Action Required Indicator */
+        .action-required-indicator {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 6px;
+            height: 6px;
+            background: var(--danger-primary);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @@keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+            }
+
+            70% {
+                box-shadow: 0 0 0 4px rgba(239, 68, 68, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        /* Modal Styles - Fixed Backdrop Issue */
+        .cto-action-modal .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-xl);
+            position: relative;
+            z-index: 1060;
+            transform: none !important; /* Fix for layout scaling */
+        }
+
+        .cto-action-modal .modal-header {
+            border-bottom: 1px solid var(--border-primary);
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+            padding: 16px 20px;
+        }
+
+        .cto-action-modal .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .cto-action-modal .modal-body {
+            padding: 20px;
+        }
+
+        .cto-action-modal .modal-footer {
+            border-top: 1px solid var(--border-primary);
+            background: var(--bg-tertiary);
+            border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+            padding: 14px 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .cto-action-modal .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 13px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .cto-action-modal .btn-primary {
+            background: var(--accent-gradient);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+
+            .cto-action-modal .btn-primary:hover {
+                transform: translateY(-1px);
+                box-shadow: var(--shadow-md);
+            }
+
+        .cto-action-modal .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-primary);
+        }
+
+            .cto-action-modal .btn-secondary:hover {
+                background: var(--bg-hover);
+                color: var(--text-primary);
+                border-color: var(--border-accent);
+            }
+
+        .cto-action-modal .action-buttons-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+            .cto-action-modal .action-buttons-group .btn {
+                flex: 1;
+                min-width: 100px;
+                justify-content: center;
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+
+            .cto-action-modal .action-buttons-group .btn-success {
+                background: var(--success-light);
+                color: var(--success-primary);
+                border: 1px solid rgba(16, 185, 129, 0.2);
+            }
+
+                .cto-action-modal .action-buttons-group .btn-success:hover {
+                    background: var(--success-primary);
+                    color: white;
+                }
+
+            .cto-action-modal .action-buttons-group .btn-danger {
+                background: var(--danger-light);
+                color: var(--danger-primary);
+                border: 1px solid rgba(239, 68, 68, 0.2);
+            }
+
+                .cto-action-modal .action-buttons-group .btn-danger:hover {
+                    background: var(--danger-primary);
+                    color: white;
+                }
+
+            .cto-action-modal .action-buttons-group .btn-warning {
+                background: var(--warning-light);
+                color: var(--warning-primary);
+                border: 1px solid rgba(245, 158, 11, 0.2);
+            }
+
+                .cto-action-modal .action-buttons-group .btn-warning:hover {
+                    background: var(--warning-primary);
+                    color: white;
+                }
+
+        .cto-action-modal .form-group {
+            margin-bottom: 16px;
+        }
+
+        .cto-action-modal .form-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .cto-action-modal .form-select,
+        .cto-action-modal .form-control {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            padding: 8px 12px;
+            color: var(--text-primary);
+            font-size: 13px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+            .cto-action-modal .form-select:focus,
+            .cto-action-modal .form-control:focus {
+                outline: none;
+                border-color: var(--accent-primary);
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            }
+
+        .cto-action-modal .form-control {
+            min-height: 70px;
+            resize: vertical;
+            font-size: 13px;
+        }
+
+        /* Fix for modal backdrop issue */
+        .cto-action-modal.modal.show .modal-backdrop {
+            backdrop-filter: blur(20px) !important;
+            -webkit-backdrop-filter: blur(20px) !important;
+            background-color: rgba(0, 0, 0, 0.25) !important;
+            opacity: 1 !important;
+        }
+
+        .cto-action-modal.modal.hide .modal-backdrop {
+            opacity: 0 !important;
+            transition: opacity 0.15s linear;
+        }
+
+        /* Mobile Responsive */
+        @@media (max-width: 1024px) {
+            .notification-container {
+                top: 10px;
+                right: 10px;
+                left: 10px;
+                max-width: none;
+            }
+
+            .notification {
+                min-width: auto;
+            }
+
+            .dashboard-tile-grid {
+                grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+                gap: 12px;
+            }
+
+            .dashboard-filter-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .dashboard-search-box,
+            .dashboard-filter-select {
+                min-width: 100%;
+            }
+
+            .dashboard-topbar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+
+            .dashboard-stats-summary {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+
+        @@media (max-width: 768px) {
+            .dashboard-tile-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Animations */
+        @@keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Detail Pane Notification */
+        .detail-pane-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--accent-gradient);
+            color: white;
+            padding: 10px 16px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            animation: slideInRight 0.3s ease-out;
+            font-size: 13px;
+        }
+
+            .detail-pane-notification.show {
+                display: flex;
+            }
+
+        @@keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+}
+
+<!-- Notification Container -->
+<div class="notification-container" id="notificationContainer"></div>
+
+<div class="dashboard-container">
+    <!-- Compact Top Bar -->
+    <div class="dashboard-topbar">
+        <h1><i class="fas fa-user-tie"></i>CTO Dashboard</h1>
+        <div class="dashboard-stats-summary">
+            <div class="stat-item">
+                <i class="fas fa-inbox stat-pending"></i>
+                <span class="stat-pending">@pending Pending</span>
+            </div>
+            <div class="stat-item">
+                <i class="fas fa-thumbs-up stat-recommended"></i>
+                <span class="stat-recommended">@recommended Recommended</span>
+            </div>
+            <div class="stat-item">
+                <i class="fas fa-redo stat-returned"></i>
+                <span class="stat-returned">@returned Returned</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="dashboard-filter-bar">
+        <input type="text" class="dashboard-search-box" id="searchBox" placeholder="Search CRFs...">
+        <select class="dashboard-filter-select" id="statusFilter">
+            <option value="">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Recommended">Recommended</option>
+            <option value="Returned">Returned</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+        </select>
+        <select class="dashboard-filter-select" id="priorityFilter">
+            <option value="">All Priorities</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+        </select>
+        <button class="btn-dashboard-outline" id="resetFilters">
+            <i class="fas fa-redo"></i> Reset Filters
+        </button>
+    </div>
+
+    <!-- CRF Tile Grid -->
+    <div class="dashboard-tile-grid" id="tileContainer">
+        @if (Model.Count == 0)
+        {
+            <div class="dashboard-empty-state">
+                <div class="dashboard-empty-icon">
+                    <i class="fas fa-folder-open"></i>
+                </div>
+                <h3>No CRFs Found</h3>
+                <p>There are no CRFs requiring CTO attention at the moment.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var item in Model)
+            {
+                var statusClass = $"dashboard-status-{item.CRF.Status?.Name?.ToLower() ?? "none"}";
+                var priorityClass = $"dashboard-priority-{item.CRF.Priority?.ToLower() ?? "medium"}";
+
+                // Check if CRF was returned by CTO
+                var wasReturnedByCTO = item.CRF.CtoAction == "Returned" && item.CRF.CtoActionBy == ViewBag.CtoEmpCode;
+                var isStillReturned = item.CRF.Status?.Name == "Returned";
+                var shouldHideActionForReturned = wasReturnedByCTO && isStillReturned;
+
+                // **CORRECTED LOGIC: Determine the correct action type**
+                var showAction = item.IsActionableByCTO && !shouldHideActionForReturned;
+                var actionType = "";
+                var buttonText = "";
+                var buttonIcon = "";
+                var isDirectDeptHeadAction = false;
+                var isResubmittedReturn = false;
+                var isNormalRecommended = false;
+
+                if (showAction)
+                {
+                    if (item.CRF.Status?.Name == "Pending")
+                    {
+                        // This should only be NEW IT/IS CRFs where CTO acts as department head
+                        if (item.IsDirectDepartmentHeadAction)
+                        {
+                            actionType = "depthead";
+                            buttonText = "Dept Head Action";
+                            buttonIcon = "fa-user-shield";
+                            isDirectDeptHeadAction = true;
+                        }
+                        else
+                        {
+                            // Should not normally happen in CTO dashboard
+                            actionType = "cto";
+                            buttonText = "CTO Action";
+                            buttonIcon = "fa-user-tie";
+                        }
+                    }
+                    else if (item.CRF.Status?.Name == "Recommended")
+                    {
+                        // Normal CTO action for CRFs from other departments
+                        actionType = "recommended";
+                        buttonText = "Take Action";
+                        buttonIcon = "fa-cog";
+                        isNormalRecommended = true;
+                    }
+                    else if (item.CRF.Status?.Name == "Returned")
+                    {
+                        if (wasReturnedByCTO)
+                        {
+                            // Resubmitted returned CRF - normal CTO action
+                            actionType = "resubmitted";
+                            buttonText = "Review Resubmitted";
+                            buttonIcon = "fa-history";
+                            isResubmittedReturn = true;
+                        }
+                        else
+                        {
+                            // CRF returned by Department Head, not CTO
+                            actionType = "returned";
+                            buttonText = "Review";
+                            buttonIcon = "fa-redo";
+                        }
+                    }
+                }
+
+                <div class="dashboard-crf-tile @priorityClass"
+                     data-id="@item.CRF.CRFId"
+                     data-status="@item.CRF.Status?.Name"
+                     data-priority="@item.CRF.Priority"
+                     data-action-type="@actionType">
+
+                    <!-- Selection Indicator -->
+                    <div class="selection-indicator"></div>
+
+                    <!-- Action Required Indicator -->
+                    @if (showAction)
+                    {
+                        <div class="action-required-indicator"></div>
+                    }
+
+                    <!-- Compact Header -->
+                    <div class="dashboard-tile-header">
+                        <div class="dashboard-tile-title-wrapper">
+                            <div class="dashboard-tile-title" title="@item.CRF.Name">@item.CRF.Name</div>
+                            <div class="dashboard-tile-id">CRF#@item.CRF.CRFId</div>
+                        </div>
+                        <div class="dashboard-status-container">
+                            <span class="dashboard-status-badge @statusClass">
+                                @if (item.CRF.Status?.Name == "Pending")
+                                {
+                                    <i class="fas fa-clock"></i>
+                                }
+                                else if (item.CRF.Status?.Name == "Recommended")
+                                {
+                                    <i class="fas fa-thumbs-up"></i>
+                                }
+                                else if (item.CRF.Status?.Name == "Returned")
+                                {
+                                    <i class="fas fa-undo"></i>
+                                }
+                                @item.CRF.Status?.Name
+                            </span>
+
+                            @if (isDirectDeptHeadAction)
+                            {
+                                <span class="dashboard-special-badge dashboard-dept-head-badge">
+                                    <i class="fas fa-user-shield"></i>
+                                    Direct Approval
+                                </span>
+                            }
+                            @if (isResubmittedReturn)
+                            {
+                                <span class="dashboard-special-badge dashboard-resubmitted-badge">
+                                    <i class="fas fa-history"></i>
+                                    Resubmitted
+                                </span>
+                            }
+                            else if (wasReturnedByCTO)
+                            {
+                                <span class="dashboard-special-badge dashboard-action-taken-badge">
+                                    <i class="fas fa-history"></i>
+                                    @if (isStillReturned)
+                                    {
+                                        <span>Awaiting Resubmission</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Previously Returned</span>
+                                    }
+                                </span>
+                            }
+                            @if (isNormalRecommended)
+                            {
+                                <span class="dashboard-special-badge dashboard-ready-badge">
+                                    <i class="fas fa-check-circle"></i>
+                                    Dept Head Approved
+                                </span>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Essential Information - Optimized Layout -->
+                    <div class="dashboard-tile-content">
+                        <div class="dashboard-essential-info">
+                            <div class="info-row">
+                                <div class="info-item">
+                                    <i class="fas fa-building"></i>
+                                    <span class="info-text" title="@item.CRF.Department">@item.CRF.Department</span>
+                                </div>
+                                <div class="info-item">
+                                    <i class="fas fa-user"></i>
+                                    <span class="info-text" title="@item.CreatedByName">@item.CreatedByName</span>
+                                </div>
+                            </div>
+                            <div class="info-row">
+                                <div class="info-item">
+                                    <i class="fas fa-exclamation-circle"></i>
+                                    <span class="info-text @priorityClass">@item.CRF.Priority Priority</span>
+                                </div>
+                                <div class="info-item">
+                                    <i class="fas fa-calendar-alt"></i>
+                                    <span class="info-text">@item.CRF.CreatedAt.ToString("dd-MMM-yy")</span>
+                                </div>
+                            </div>
+                            <!-- Department Head Information -->
+                            <div class="info-row">
+                                <div class="info-item">
+                                    <i class="fas fa-user-tie"></i>
+                                    <span class="info-text" title="Department Head: @item.DeptHeadName">
+                                        Dept Head: @item.DeptHeadName
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Compact Footer -->
+                    <div class="dashboard-tile-footer">
+                        <div class="created-by-text">
+                            <i class="fas fa-user-tie"></i>
+                            @if (showAction)
+                            {
+                                <span>Action Required</span>
+                            }
+                            else if (shouldHideActionForReturned)
+                            {
+                                <span>Awaiting User Resubmission</span>
+                            }
+                            else if (item.CRF.Status?.Name == "Returned" && !wasReturnedByCTO)
+                            {
+                                <span>Returned by Dept Head</span>
+                            }
+                            else
+                            {
+                                <span>For Information</span>
+                            }
+                        </div>
+                        @if (showAction)
+                        {
+                            <button type="button" class="dashboard-action-btn"
+                                    data-bs-toggle="modal" data-bs-target="#ctoActionModal-@item.CRF.CRFId"
+                                    data-crf-id="@item.CRF.CRFId"
+                                    data-action-type="@actionType"
+                                    onclick="event.stopPropagation()">
+                                <i class="fas @buttonIcon"></i>
+                                @buttonText
+                            </button>
+                        }
+                        else if (shouldHideActionForReturned)
+                        {
+                            <span class="dashboard-no-action-text">
+                                <i class="fas fa-clock me-1"></i>Awaiting resubmission
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="dashboard-no-action-text">
+                                <i class="fas fa-check-circle me-1"></i>No action required
+                            </span>
+                        }
+                    </div>
+                </div>
+
+                @if (showAction)
+                {
+                    <div class="modal fade cto-action-modal" id="ctoActionModal-@item.CRF.CRFId" tabindex="-1"
+                         aria-labelledby="ctoActionModalLabel-@item.CRF.CRFId" aria-hidden="true"
+                         data-action-type="@actionType">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="ctoActionModalLabel-@item.CRF.CRFId">
+                                        @if (isDirectDeptHeadAction)
+                                        {
+                                            <i class="fas fa-user-shield"></i>
+                                            <span>Direct Department Head Action for CRF #@item.CRF.CRFId</span>
+                                        }
+                                        else if (isResubmittedReturn)
+                                        {
+                                            <i class="fas fa-history"></i>
+                                            <span>Review Resubmitted CRF #@item.CRF.CRFId</span>
+                                        }
+                                        else
+                                        {
+                                            <i class="fas fa-cog"></i>
+                                            <span>CTO Action for CRF #@item.CRF.CRFId</span>
+                                        }
+                                    </h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <form asp-action="CtoAction" asp-controller="CRF" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <div class="modal-body">
+                                        <input type="hidden" name="id" value="@item.CRF.CRFId" />
+                                        <input type="hidden" name="action" id="action-@item.CRF.CRFId" value="" />
+
+                                        <!-- Action Description -->
+                                        @if (isDirectDeptHeadAction)
+                                        {
+                                            <div class="alert alert-info mb-3">
+                                                <i class="fas fa-info-circle me-2"></i>
+                                                <strong>Direct Department Head Action</strong><br>
+                                                You are acting as both Department Head and CTO for this IT/IS CRF.
+                                            </div>
+                                        }
+                                        else if (isResubmittedReturn)
+                                        {
+                                            <div class="alert alert-warning mb-3">
+                                                <i class="fas fa-history me-2"></i>
+                                                <strong>Resubmitted Returned CRF</strong><br>
+                                                This CRF was previously returned by you and has been resubmitted by the user.
+                                            </div>
+                                        }
+
+                                        <div class="form-group">
+                                            <label class="form-label">Select Action</label>
+                                            <div class="action-buttons-group">
+                                                @if (isDirectDeptHeadAction)
+                                                {
+                                                    <!-- Direct department head action for NEW IT/IS CRFs - CTO acts as both Dept Head and CTO -->
+                                                    <button type="button" class="btn btn-success action-btn" data-action="Approved" data-crf-id="@item.CRF.CRFId">
+                                                        <i class="fas fa-check-circle me-1"></i>Approve & Assign TL
+                                                    </button>
+                                                    <button type="button" class="btn btn-danger action-btn" data-action="Rejected" data-crf-id="@item.CRF.CRFId">
+                                                        <i class="fas fa-times-circle me-1"></i>Reject
+                                                    </button>
+                                                    <button type="button" class="btn btn-warning action-btn" data-action="Returned" data-crf-id="@item.CRF.CRFId">
+                                                        <i class="fas fa-undo me-1"></i>Return
+                                                    </button>
+                                                }
+                                                else if (isResubmittedReturn)
+                                                {
+                                                    <!-- Returned and resubmitted CRF - Normal CTO action -->
+                                                    <button type="button" class="btn btn-success action-btn" data-action="Approved" data-crf-id="@item.CRF.CRFId">
+                                                        <i class="fas fa-check-circle me-1"></i>Approve
+                                                    </button>
+                                                    <button type="button" class="btn btn-danger action-btn" data-action="Rejected" data-crf-id="@item.CRF.CRFId">
+                                                        <i class="fas fa-times-circle me-1"></i>Reject
+                                                    </button>
+                                                    <button type="button" class="btn btn-warning action-btn" data-action="Returned" data-crf-id="@item.CRF.CRFId">
+                                                        <i class="fas fa-undo me-1"></i>Return Again
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <!-- Normal CTO action (Recommended CRFs) -->
+                                                    <button type="button" class="btn btn-success action-btn" data-action="Approved" data-crf-id="@item.CRF.CRFId">
+                                                        <i class="fas fa-check-circle me-1"></i>Approve
+                                                    </button>
+                                                    <button type="button" class="btn btn-danger action-btn" data-action="Rejected" data-crf-id="@item.CRF.CRFId">
+                                                        <i class="fas fa-times-circle me-1"></i>Reject
+                                                    </button>
+                                                    <button type="button" class="btn btn-warning action-btn" data-action="Returned" data-crf-id="@item.CRF.CRFId">
+                                                        <i class="fas fa-undo me-1"></i>Return
+                                                    </button>
+                                                }
+                                            </div>
+                                        </div>
+
+                                        <!-- Team lead selection for approval cases -->
+                                        <div class="form-group mt-3" id="teamLeadGroup-@item.CRF.CRFId" style="display: none;">
+                                            <label for="teamLeadEmpCode-@item.CRF.CRFId" class="form-label">
+                                                <i class="fas fa-user-friends me-1"></i>Select Team Lead <span class="text-danger">*</span>
+                                            </label>
+                                            <select name="teamLeadEmpCode" id="teamLeadEmpCode-@item.CRF.CRFId" class="form-select" required>
+                                                <option value="">Select Team Lead</option>
+                                                @if (ViewBag.TeamLeads != null)
+                                                {
+                                                    @foreach (var tl in (ViewBag.TeamLeads as List<CRFTracker.Models.EmployeeViewModel>) ?? new List<CRFTracker.Models.EmployeeViewModel>())
+                                                    {
+                                                        <option value="@tl.EmpCode">@tl.EmpName (@tl.EmpCode)</option>
+                                                    }
+                                                }
+                                            </select>
+                                            <small class="text-muted">Team lead is required when approving a CRF</small>
+                                        </div>
+
+                                        <div class="form-group mt-3">
+                                            <label for="remarks-@item.CRF.CRFId" class="form-label">
+                                                <i class="fas fa-comment me-1"></i>Remarks (Optional)
+                                            </label>
+                                            <textarea name="remarks" id="remarks-@item.CRF.CRFId" class="form-control" placeholder="Enter remarks..." rows="3"></textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                            <i class="fas fa-times me-1"></i>Close
+                                        </button>
+                                        <button type="submit" class="btn btn-primary" id="submitBtn-@item.CRF.CRFId" style="display: none;">
+                                            <i class="fas fa-paper-plane me-1"></i><span id="submitBtnText-@item.CRF.CRFId"></span>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        }
+    </div>
+
+    <!-- Detail Pane Notification -->
+    <div class="detail-pane-notification" id="detailNotification">
+        <i class="fas fa-info-circle"></i>
+        <span>CRF details opened in side panel</span>
+        <button class="btn-dashboard-outline btn-sm" onclick="closeDetailNotification()" style="margin-left: 10px; padding: 4px 8px;">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Professional Notification System
+            let notificationTimeouts = new Map();
+            const notificationContainer = document.getElementById('notificationContainer');
+
+            // Notification icons
+            const notificationIcons = {
+                'welcome': 'fa-user-tie',
+                'success': 'fa-check-circle',
+                'error': 'fa-exclamation-circle',
+                'info': 'fa-info-circle',
+                'warning': 'fa-exclamation-triangle'
+            };
+
+            // Notification titles
+            const notificationTitles = {
+                'welcome': 'Welcome',
+                'success': 'Success',
+                'error': 'Error',
+                'info': 'Information',
+                'warning': 'Warning'
+            };
+
+            // Show notification function
+            window.showNotification = function (type, message, duration = 3000) {
+                const notificationId = 'notification-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+
+                const notification = document.createElement('div');
+                notification.className = `notification notification-${type}`;
+                notification.id = notificationId;
+
+                notification.innerHTML = `
+                                            <div class="notification-header">
+                                                <div class="notification-title">
+                                                    <i class="fas ${notificationIcons[type] || 'fa-info-circle'}"></i>
+                                                    ${notificationTitles[type] || 'Notification'}
+                                                </div>
+                                                <button class="notification-close" onclick="closeNotification('${notificationId}')">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                            <div class="notification-body">
+                                                ${message}
+                                            </div>
+                                        `;
+
+                notificationContainer.appendChild(notification);
+
+                // Auto-close after duration
+                if (duration > 0) {
+                    const timeoutId = setTimeout(() => {
+                        closeNotification(notificationId);
+                    }, duration);
+                    notificationTimeouts.set(notificationId, timeoutId);
+                }
+
+                return notificationId;
+            };
+
+            // Close notification function
+            window.closeNotification = function (notificationId) {
+                const notification = document.getElementById(notificationId);
+                if (notification) {
+                    notification.classList.add('hiding');
+
+                    // Clear timeout if exists
+                    const timeoutId = notificationTimeouts.get(notificationId);
+                    if (timeoutId) {
+                        clearTimeout(timeoutId);
+                        notificationTimeouts.delete(notificationId);
+                    }
+
+                    // Remove after animation
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            notification.remove();
+                        }
+                    }, 300);
+                }
+            };
+
+            // Close all notifications
+            window.closeAllNotifications = function () {
+                const notifications = notificationContainer.querySelectorAll('.notification');
+                notifications.forEach(notification => {
+                    closeNotification(notification.id);
+                });
+            };
+
+            // Check if welcome message was already shown in this session
+            const welcomeShownKey = 'ctoWelcomeShown';
+            const welcomeShown = sessionStorage.getItem(welcomeShownKey);
+
+            // Show welcome message only if not shown in this session
+            if (!welcomeShown) {
+                setTimeout(() => {
+                    const actionableCount = calculateActionableCRFs();
+                    const welcomeMessage = actionableCount === 1 ?
+                        `You have ${actionableCount} CRF requiring your attention.` :
+                        `You have ${actionableCount} CRFs requiring your attention.`;
+
+                    showNotification('welcome',
+                        `Welcome, CTO!<br>${welcomeMessage}`,
+                        2000); // Auto-hide after 2 seconds
+
+                    // Mark welcome as shown in session storage
+                    sessionStorage.setItem(welcomeShownKey, 'true');
+                }, 500);
+            }
+
+            // Show success message from TempData (auto-hide after 5 seconds)
+        @if (TempData["Success"] != null)
+        {
+            <text>
+                    setTimeout(() => {
+                        showNotification('success', '@Html.Raw(TempData["Success"])', 5000);
+                    }, 800);
+            </text>
+        }
+
+                // Show error message from TempData (auto-hide after 5 seconds)
+        @if (TempData["Error"] != null)
+        {
+            <text>
+                    setTimeout(() => {
+                        showNotification('error', '@Html.Raw(TempData["Error"])', 5000);
+                    }, 800);
+            </text>
+        }
+
+                // Show warning message from TempData (auto-hide after 5 seconds)
+        @if (TempData["Warning"] != null)
+        {
+            <text>
+                    setTimeout(() => {
+                        showNotification('warning', '@Html.Raw(TempData["Warning"])', 5000);
+                    }, 800);
+            </text>
+        }
+
+                // Calculate actionable CRFs
+                function calculateActionableCRFs() {
+                    const tiles = document.querySelectorAll('.dashboard-crf-tile');
+                    let count = 0;
+                    tiles.forEach(tile => {
+                        const actionBtn = tile.querySelector('.dashboard-action-btn');
+                        if (actionBtn && actionBtn.style.display !== 'none') {
+                            count++;
+                        }
+                    });
+                    return count;
+                }
+
+            // DOM Elements
+            const searchBox = document.getElementById('searchBox');
+            const statusFilter = document.getElementById('statusFilter');
+            const priorityFilter = document.getElementById('priorityFilter');
+            const resetBtn = document.getElementById('resetFilters');
+            const tiles = document.querySelectorAll('.dashboard-crf-tile');
+            const tileContainer = document.getElementById('tileContainer');
+            const detailNotification = document.getElementById('detailNotification');
+            let selectedTile = null;
+
+            // Apply filter function
+            function applyFilter() {
+                const searchTerm = searchBox.value.toLowerCase().trim();
+                const statusValue = statusFilter.value;
+                const priorityValue = priorityFilter.value;
+
+                let visibleCount = 0;
+
+                tiles.forEach(tile => {
+                    const tileText = tile.textContent.toLowerCase();
+                    const tileStatus = tile.dataset.status;
+                    const tilePriority = tile.dataset.priority;
+
+                    const matchesSearch = !searchTerm || tileText.includes(searchTerm);
+                    const matchesStatus = !statusValue || tileStatus === statusValue;
+                    const matchesPriority = !priorityValue || tilePriority === priorityValue;
+
+                    if (matchesSearch && matchesStatus && matchesPriority) {
+                        tile.style.display = 'flex';
+                        visibleCount++;
+                    } else {
+                        tile.style.display = 'none';
+                        // If this tile was selected, deselect it
+                        if (tile.classList.contains('active')) {
+                            tile.classList.remove('active');
+                        }
+                    }
+                });
+
+                // Show empty state if no tiles visible
+                showEmptyState(visibleCount === 0);
+            }
+
+            // Show empty state for filtered results
+            function showEmptyState(show) {
+                let existingEmptyState = tileContainer.querySelector('.dashboard-empty-state:not(.permanent)');
+
+                if (show && tiles.length > 0 && !existingEmptyState) {
+                    const emptyState = document.createElement('div');
+                    emptyState.className = 'dashboard-empty-state';
+                    emptyState.innerHTML = `
+                                                        <div class="dashboard-empty-icon">
+                                                            <i class="fas fa-search"></i>
+                                                        </div>
+                                                        <h3>No Matching CRFs Found</h3>
+                                                        <p>Try adjusting your search criteria or filters.</p>
+                                                        <button class="btn-dashboard-outline" onclick="resetFilters()" style="padding: 8px 16px;">
+                                                            <i class="fas fa-redo"></i> Reset Filters
+                                                        </button>
+                                                    `;
+                    tileContainer.appendChild(emptyState);
+                } else if (!show && existingEmptyState) {
+                    existingEmptyState.remove();
+                }
+            }
+
+            // Reset all filters
+            window.resetFilters = function () {
+                searchBox.value = '';
+                statusFilter.value = '';
+                priorityFilter.value = '';
+                applyFilter();
+            };
+
+            // Open detail view - Works with layout's detail pane
+            function openCRFDetail(id) {
+                // Deselect previously selected tile
+                if (selectedTile) {
+                    selectedTile.classList.remove('active');
+                }
+
+                // Select current tile
+                const currentTile = document.querySelector(`.dashboard-crf-tile[data-id="${id}"]`);
+                if (currentTile) {
+                    currentTile.classList.add('active');
+                    selectedTile = currentTile;
+                }
+
+                // Show notification
+                detailNotification.classList.add('show');
+
+                // Auto-hide notification after 3 seconds
+                setTimeout(() => {
+                    detailNotification.classList.remove('show');
+                }, 3000);
+
+                // Use the layout's openDetail function
+                if (typeof window.openDetail === 'function') {
+                    window.openDetail(id);
+                } else {
+                    // Fallback: Open in modal
+                    console.warn('Layout openDetail function not found, opening in modal');
+                    if (typeof window.openFullDetail === 'function') {
+                        window.openFullDetail(id);
+                    }
+                }
+            }
+
+            // Close detail notification
+            window.closeDetailNotification = function () {
+                detailNotification.classList.remove('show');
+            };
+
+            // Add click handlers to tiles
+            tiles.forEach(tile => {
+                tile.addEventListener('click', function (e) {
+                    // Don't trigger if clicking on action button
+                    if (e.target.closest('.dashboard-action-btn') ||
+                        e.target.tagName === 'BUTTON' ||
+                        e.target.tagName === 'A') {
+                        return;
+                    }
+
+                    const id = this.dataset.id;
+                    if (id) {
+                        openCRFDetail(id);
+                    }
+                });
+            });
+
+            // Event listeners
+            searchBox.addEventListener('input', applyFilter);
+            statusFilter.addEventListener('change', applyFilter);
+            priorityFilter.addEventListener('change', applyFilter);
+            resetBtn.addEventListener('click', resetFilters);
+
+            // Apply initial filter
+            applyFilter();
+
+            // Modal functionality with fixed backdrop issue
+            document.querySelectorAll('.dashboard-action-btn').forEach(btn => {
+                btn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    const crfId = this.dataset.crfId;
+                    const actionType = this.dataset.actionType;
+                    const modalElement = document.querySelector(`#ctoActionModal-${crfId}`);
+
+                    if (modalElement) {
+                        const modal = new bootstrap.Modal(modalElement, {
+                            backdrop: true,
+                            keyboard: true
+                        });
+                        modal.show();
+
+                        // Fix for backdrop issue - ensure proper cleanup
+                        modalElement.addEventListener('hidden.bs.modal', function () {
+                            // Force backdrop removal
+                            const backdrops = document.querySelectorAll('.modal-backdrop');
+                            backdrops.forEach(backdrop => {
+                                backdrop.remove();
+                            });
+
+                            // Remove modal-open class from body
+                            document.body.classList.remove('modal-open');
+                            document.body.style.overflow = '';
+                            document.body.style.paddingRight = '';
+                        });
+
+                        // Log which action type is being taken
+                        console.log(`Opening modal for CRF ${crfId} with action type: ${actionType}`);
+                    }
+                });
+            });
+
+            // Action button click handler in modal - FIXED FOR ALL CASES
+            document.querySelectorAll('.action-btn').forEach(btn => {
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const action = this.dataset.action;
+                    const crfId = this.dataset.crfId;
+                    const modal = this.closest('.modal');
+                    const form = modal.querySelector('form');
+                    const actionInput = form.querySelector(`#action-${crfId}`);
+                    const submitBtn = form.querySelector(`#submitBtn-${crfId}`);
+                    const submitBtnText = form.querySelector(`#submitBtnText-${crfId}`);
+                    const teamLeadGroup = form.querySelector(`#teamLeadGroup-${crfId}`);
+                    const actionType = modal.dataset.actionType;
+
+                    actionInput.value = action;
+
+                    // Update submit button text based on action type
+                    if (action === 'Approved') {
+                        if (actionType === 'depthead') {
+                            submitBtnText.textContent = 'Approve as Dept Head & CTO';
+                        } else {
+                            submitBtnText.textContent = 'Confirm Approval';
+                        }
+                    } else if (action === 'Rejected') {
+                        if (actionType === 'depthead') {
+                            submitBtnText.textContent = 'Reject as Dept Head & CTO';
+                        } else {
+                            submitBtnText.textContent = 'Confirm Rejection';
+                        }
+                    } else if (action === 'Returned') {
+                        if (actionType === 'depthead') {
+                            submitBtnText.textContent = 'Return as Dept Head';
+                        } else if (actionType === 'resubmitted') {
+                            submitBtnText.textContent = 'Return Again';
+                        } else {
+                            submitBtnText.textContent = 'Confirm Return';
+                        }
+                    }
+
+                    // Show/hide team lead selection for approval cases
+                    if (action === 'Approved') {
+                        if (teamLeadGroup) {
+                            teamLeadGroup.style.display = 'block';
+
+                            // Make team lead selection required
+                            const selectElement = teamLeadGroup.querySelector('select');
+                            if (selectElement) {
+                                selectElement.required = true;
+                            }
+                        }
+                    } else {
+                        if (teamLeadGroup) {
+                            teamLeadGroup.style.display = 'none';
+
+                            // Remove required attribute for non-approval actions
+                            const selectElement = teamLeadGroup.querySelector('select');
+                            if (selectElement) {
+                                selectElement.required = false;
+                            }
+                        }
+                    }
+
+                    // Show submit button
+                    submitBtn.style.display = 'inline-flex';
+
+                    // Remove active class from all buttons and add to clicked one
+                    modal.querySelectorAll('.action-btn').forEach(b => {
+                        b.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                });
+            });
+
+            // Form validation
+            document.querySelectorAll('form').forEach(form => {
+                form.addEventListener('submit', function (e) {
+                    const action = this.querySelector('input[name="action"]').value;
+                    const teamLeadSelect = this.querySelector('select[name="teamLeadEmpCode"]');
+                    const teamLeadGroup = this.querySelector('.form-group[id^="teamLeadGroup-"]');
+                    const modal = this.closest('.modal');
+                    const actionType = modal.dataset.actionType;
+
+                    if (!action) {
+                        e.preventDefault();
+                        showNotification('error', 'Please select an action first.', 3000);
+                        return false;
+                    }
+
+                    // Check if team lead is required (for Approved action)
+                    if (action === 'Approved') {
+                        // If team lead group is visible and no team lead selected
+                        if (teamLeadGroup && teamLeadGroup.style.display !== 'none' && teamLeadSelect && !teamLeadSelect.value) {
+                            e.preventDefault();
+                            showNotification('error', 'Please select a team lead for approval.', 3000);
+                            return false;
+                        }
+                    }
+
+                    return true;
+                });
+            });
+
+            // Listen for detail pane close event
+            document.addEventListener('click', function (e) {
+                if (e.target.closest('.btn-details') ||
+                    (e.target.classList.contains('detail-pane') && !e.target.closest('.detail-content'))) {
+                    // Deselect tile when detail pane is closed
+                    if (selectedTile) {
+                        selectedTile.classList.remove('active');
+                        selectedTile = null;
+                    }
+                }
+            });
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', function (e) {
+                // Ctrl/Cmd + F to focus search
+                if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+                    e.preventDefault();
+                    searchBox.focus();
+                    searchBox.select();
+                }
+
+                // Escape to reset filters
+                if (e.key === 'Escape') {
+                    resetFilters();
+                }
+
+                // Escape to close all notifications
+                if (e.key === 'Escape') {
+                    closeAllNotifications();
+                }
+            });
+
+            // Check if detail pane is already open on page load
+            const detailPane = document.getElementById('detailPane');
+            if (detailPane && detailPane.classList.contains('active')) {
+                // Try to find and select the corresponding tile
+                const detailContent = document.getElementById('detailContent');
+                const crfIdMatch = detailContent.innerHTML.match(/CRF ID.*?(\d+)/i);
+                if (crfIdMatch && crfIdMatch[1]) {
+                    const currentTile = document.querySelector(`.dashboard-crf-tile[data-id="${crfIdMatch[1]}"]`);
+                    if (currentTile) {
+                        currentTile.classList.add('active');
+                        selectedTile = currentTile;
+                    }
+                }
+            }
+        });
+    </script>
+}

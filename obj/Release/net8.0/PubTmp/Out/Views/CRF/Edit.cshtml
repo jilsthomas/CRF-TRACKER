@@ -1,0 +1,848 @@
+﻿@model CRFTracker.Models.CRF
+@{
+    ViewData["Title"] = "Edit CRF";
+    var departments = ViewBag.Departments as List<string> ?? new();
+    var priorities = ViewBag.Priorities as List<string> ?? new();
+    var types = ViewBag.Types as List<string> ?? new();
+}
+
+<style>
+    /* Edit CRF Page - Professional Light Theme */
+    .edit-crf-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        animation: fadeIn 0.5s ease-out;
+        background: #f8fafc;
+    }
+
+    /* Page Header */
+    .edit-crf-header {
+        padding: 0 0 24px 0;
+        margin-bottom: 20px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+        .edit-crf-header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+            .edit-crf-header h1 i {
+                color: #3b82f6;
+                font-size: 22px;
+            }
+
+    /* Main Form Container */
+    .edit-crf-form-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        overflow-y: auto;
+        padding-right: 4px;
+    }
+
+        /* Custom scrollbar */
+        .edit-crf-form-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .edit-crf-form-container::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+
+        .edit-crf-form-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+            .edit-crf-form-container::-webkit-scrollbar-thumb:hover {
+                background: #94a3b8;
+            }
+
+    /* Form Card */
+    .edit-crf-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        overflow: hidden;
+        position: relative;
+    }
+
+        .edit-crf-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+            z-index: 2;
+        }
+
+    /* Form Grid Layout */
+    .edit-crf-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 28px;
+        padding: 28px;
+    }
+
+    @@media (max-width: 992px) {
+        .edit-crf-grid {
+            grid-template-columns: 1fr;
+            gap: 24px;
+            padding: 24px;
+        }
+    }
+
+    /* Form Sections */
+    .edit-crf-section {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .edit-crf-section-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+        .edit-crf-section-header i {
+            color: #3b82f6;
+            font-size: 16px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .edit-crf-section-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #334155;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+    /* Form Groups */
+    .edit-crf-form-group {
+        margin-bottom: 0;
+    }
+
+    .edit-crf-label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: #475569;
+        margin-bottom: 8px;
+        letter-spacing: 0.3px;
+    }
+
+    .edit-crf-required::after {
+        content: " *";
+        color: #ef4444;
+    }
+
+    .edit-crf-hint {
+        font-size: 12px;
+        color: #64748b;
+        margin-top: 4px;
+        font-style: italic;
+    }
+
+    /* Form Controls */
+    .edit-crf-input,
+    .edit-crf-select,
+    .edit-crf-textarea {
+        width: 100%;
+        padding: 11px 16px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 14px;
+        color: #1e293b;
+        transition: all 0.2s ease;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        box-sizing: border-box;
+    }
+
+        .edit-crf-input:focus,
+        .edit-crf-select:focus,
+        .edit-crf-textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+            background: #ffffff;
+        }
+
+        .edit-crf-input:hover,
+        .edit-crf-select:hover,
+        .edit-crf-textarea:hover {
+            border-color: #94a3b8;
+        }
+
+    .edit-crf-textarea {
+        resize: vertical;
+        min-height: 100px;
+        line-height: 1.5;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .edit-crf-select {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23475569' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 16px center;
+        background-size: 16px;
+        padding-right: 44px;
+        cursor: pointer;
+    }
+
+    /* Compact Form Row */
+    .edit-crf-compact-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-bottom: 16px;
+    }
+
+    @@media (max-width: 768px) {
+        .edit-crf-compact-row {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+    }
+
+    /* File Upload Area */
+    .edit-crf-file-upload {
+        border: 2px dashed #cbd5e1;
+        border-radius: 8px;
+        padding: 28px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background: #f8fafc;
+        margin-top: 8px;
+    }
+
+        .edit-crf-file-upload:hover {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.03);
+        }
+
+        .edit-crf-file-upload.dragover {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.03);
+        }
+
+    .edit-crf-file-label {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        color: #64748b;
+        cursor: pointer;
+    }
+
+        .edit-crf-file-label i {
+            font-size: 32px;
+            color: #3b82f6;
+        }
+
+        .edit-crf-file-label span {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+    .edit-crf-file-info {
+        font-size: 12px;
+        color: #64748b;
+        margin-top: 12px;
+        text-align: center;
+    }
+
+        .edit-crf-file-info i {
+            margin-right: 6px;
+        }
+
+    /* Action Buttons - Professional */
+    .edit-crf-actions {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        padding: 24px 28px;
+        background: #f8fafc;
+        border-top: 1px solid #e2e8f0;
+        margin-top: auto;
+    }
+
+    @@media (max-width: 768px) {
+        .edit-crf-actions {
+            grid-template-columns: 1fr;
+            gap: 12px;
+            padding: 20px;
+        }
+    }
+
+    /* Button Styles */
+    .edit-crf-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px 24px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 14px;
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        text-decoration: none;
+        height: 44px;
+        box-sizing: border-box;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .edit-crf-btn-submit {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    }
+
+        .edit-crf-btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            background: linear-gradient(135deg, #059669, #047857);
+        }
+
+    .edit-crf-btn-draft {
+        background: #e0f2fe;
+        color: #0369a1;
+        border: 1px solid rgba(14, 165, 233, 0.2);
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    }
+
+        .edit-crf-btn-draft:hover {
+            background: #0369a1;
+            color: white;
+            transform: translateY(-2px);
+            border-color: #0369a1;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+    .edit-crf-btn-cancel {
+        background: transparent;
+        color: #64748b;
+        border: 1px solid #cbd5e1;
+    }
+
+        .edit-crf-btn-cancel:hover {
+            background: #f1f5f9;
+            color: #475569;
+            border-color: #94a3b8;
+            transform: translateY(-2px);
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        }
+
+    /* Alerts & Validation */
+    .edit-crf-alert {
+        padding: 16px 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        border: 1px solid;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        animation: slideInDown 0.3s ease-out;
+    }
+
+        .edit-crf-alert i {
+            font-size: 18px;
+        }
+
+    .edit-crf-alert-success {
+        background: #d1fae5;
+        border-color: rgba(16, 185, 129, 0.2);
+        color: #065f46;
+    }
+
+        .edit-crf-alert-success i {
+            color: #10b981;
+        }
+
+    .edit-crf-alert-danger {
+        background: #fee2e2;
+        border-color: rgba(239, 68, 68, 0.2);
+        color: #991b1b;
+    }
+
+        .edit-crf-alert-danger i {
+            color: #ef4444;
+        }
+
+    .edit-crf-validation {
+        background: #fef2f2;
+        border: 1px solid #fee2e2;
+        border-radius: 8px;
+        padding: 16px 20px;
+        margin-bottom: 20px;
+        color: #991b1b;
+        animation: slideInDown 0.3s ease-out;
+    }
+
+        .edit-crf-validation ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .edit-crf-validation li {
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+
+    .edit-crf-field-error {
+        color: #ef4444;
+        font-size: 12px;
+        margin-top: 6px;
+        display: block;
+        animation: fadeIn 0.3s ease;
+    }
+
+    /* Form Status */
+    .edit-crf-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #64748b;
+        margin-left: auto;
+    }
+
+    .edit-crf-status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #10b981;
+        animation: pulse 2s infinite;
+    }
+
+    /* Character Counter */
+    .edit-crf-char-counter {
+        font-size: 11px;
+        color: #64748b;
+        text-align: right;
+        margin-top: 4px;
+        font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+        font-feature-settings: "tnum";
+    }
+
+        .edit-crf-char-counter.warning {
+            color: #f59e0b;
+        }
+
+        .edit-crf-char-counter.danger {
+            color: #ef4444;
+        }
+
+    /* Placeholder Styling */
+    .edit-crf-input::placeholder,
+    .edit-crf-textarea::placeholder {
+        color: #94a3b8;
+        font-style: italic;
+    }
+
+    /* Animations */
+    @@keyframes slideInDown {
+        from {
+            transform: translateY(-10px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    @@keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    @@keyframes pulse {
+        0%, 100% {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: 0.5;
+        }
+    }
+
+    /* Mobile Responsive */
+    @@media (max-width: 768px) {
+        .edit-crf-header {
+            padding: 0 0 20px 0;
+        }
+
+            .edit-crf-header h1 {
+                font-size: 20px;
+                gap: 8px;
+            }
+
+        .edit-crf-grid {
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .edit-crf-section {
+            gap: 16px;
+        }
+
+        .edit-crf-compact-row {
+            gap: 12px;
+        }
+
+        .edit-crf-actions {
+            padding: 20px;
+        }
+
+        .edit-crf-btn {
+            padding: 10px 20px;
+            height: 42px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .edit-crf-grid {
+            padding: 16px;
+        }
+
+        .edit-crf-file-upload {
+            padding: 20px;
+        }
+
+        .edit-crf-header h1 {
+            font-size: 18px;
+        }
+    }
+
+    /* Loading Spinner */
+    .edit-crf-spinner {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        border-top-color: white;
+        animation: spin 0.8s linear infinite;
+    }
+
+    @@keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+</style>
+
+<div class="edit-crf-container">
+    <!-- Page Header -->
+    <div class="edit-crf-header">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h1>
+                <i class="fas fa-edit"></i>
+                Edit Change Request
+            </h1>
+            <div class="edit-crf-status">
+                <span class="edit-crf-status-dot"></span>
+                Editing CRF #@Model.CRFId
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerts -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="edit-crf-alert edit-crf-alert-success">
+            <i class="fas fa-check-circle"></i>
+            <span>@TempData["Success"]</span>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="edit-crf-alert edit-crf-alert-danger">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>@TempData["Error"]</span>
+        </div>
+    }
+
+    <!-- Main Form -->
+    <div class="edit-crf-form-container">
+        <!-- Form with EXACT SAME attributes as original -->
+        <form asp-action="Edit" asp-controller="CRF" method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+            <!-- Hidden Fields - EXACT SAME as original -->
+            <input type="hidden" asp-for="CRFId" />
+            <input type="hidden" asp-for="CreatedByEmpCode" />
+            <input type="hidden" asp-for="CreatedAt" />
+            <input type="hidden" asp-for="RequestedDate" />
+            <input type="hidden" asp-for="StatusId" />
+
+            <!-- Validation Summary -->
+            <div asp-validation-summary="All" class="edit-crf-validation"></div>
+
+            <!-- Form Card -->
+            <div class="edit-crf-card">
+                <div class="edit-crf-grid">
+                    <!-- Left Column: Basic Information -->
+                    <div class="edit-crf-section">
+                        <div class="edit-crf-section-header">
+                            <i class="fas fa-info-circle"></i>
+                            <h3>Basic Information</h3>
+                        </div>
+
+                        <!-- Type, Priority, Department -->
+                        <div class="edit-crf-compact-row">
+                            <div class="edit-crf-form-group">
+                                <label asp-for="Type" class="edit-crf-label edit-crf-required">CRF Type</label>
+                                <select asp-for="Type" class="edit-crf-select" required>
+                                    <option value="">Select Type</option>
+                                    @foreach (var t in types)
+                                    {
+                                        <option value="@t" selected="@(t == Model.Type)">@t</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="Type" class="edit-crf-field-error"></span>
+                                <div class="invalid-feedback">Please select a CRF type.</div>
+                            </div>
+
+                            <div class="edit-crf-form-group">
+                                <label asp-for="Priority" class="edit-crf-label edit-crf-required">Priority</label>
+                                <select asp-for="Priority" class="edit-crf-select" required>
+                                    <option value="">Select Priority</option>
+                                    @foreach (var p in priorities)
+                                    {
+                                        <option value="@p" selected="@(p == Model.Priority)">@p</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="Priority" class="edit-crf-field-error"></span>
+                                <div class="invalid-feedback">Please select a priority.</div>
+                            </div>
+
+                            <div class="edit-crf-form-group">
+                                <label asp-for="Department" class="edit-crf-label edit-crf-required">Department</label>
+                                <select asp-for="Department" class="edit-crf-select" required>
+                                    <option value="">Select Department</option>
+                                    @foreach (var d in departments)
+                                    {
+                                        <option value="@d" selected="@(d == Model.Department)">@d</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="Department" class="edit-crf-field-error"></span>
+                                <div class="invalid-feedback">Please select a department.</div>
+                            </div>
+                        </div>
+
+                        <!-- Title -->
+                        <div class="edit-crf-form-group">
+                            <label asp-for="Name" class="edit-crf-label edit-crf-required">CRF Name</label>
+                            <input asp-for="Name" class="edit-crf-input"
+                                   required maxlength="100"
+                                   placeholder="Short descriptive title"
+                                   oninput="updateCharCounter(this, 'titleCounter')" />
+                            <div class="edit-crf-char-counter" id="titleCounter">@(Model.Name?.Length ?? 0)/100</div>
+                            <span asp-validation-for="Name" class="edit-crf-field-error"></span>
+                            <div class="invalid-feedback">Please enter a CRF name (max 100 characters).</div>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="edit-crf-form-group">
+                            <label asp-for="Description" class="edit-crf-label edit-crf-required">Description</label>
+                            <textarea asp-for="Description" class="edit-crf-textarea"
+                                      required maxlength="1000" rows="4"
+                                      placeholder="Detailed description of the change..."
+                                      oninput="updateCharCounter(this, 'descCounter')"></textarea>
+                            <div class="edit-crf-char-counter" id="descCounter">@(Model.Description?.Length ?? 0)/1000</div>
+                            <span asp-validation-for="Description" class="edit-crf-field-error"></span>
+                            <div class="invalid-feedback">Please enter a description (max 1000 characters).</div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Additional Details -->
+                    <div class="edit-crf-section">
+                        <div class="edit-crf-section-header">
+                            <i class="fas fa-file-alt"></i>
+                            <h3>Additional Details</h3>
+                        </div>
+
+                        <!-- Remarks -->
+                        <div class="edit-crf-form-group">
+                            <label asp-for="Remarks" class="edit-crf-label">Remarks</label>
+                            <span class="edit-crf-hint">(Optional additional notes or context)</span>
+                            <textarea asp-for="Remarks" class="edit-crf-textarea"
+                                      maxlength="500" rows="3"
+                                      placeholder="Any extra notes..."
+                                      oninput="updateCharCounter(this, 'remarksCounter')"></textarea>
+                            <div class="edit-crf-char-counter" id="remarksCounter">@(Model.Remarks?.Length ?? 0)/500</div>
+                            <span asp-validation-for="Remarks" class="edit-crf-field-error"></span>
+                        </div>
+
+                        <!-- Attachments -->
+                        <div class="edit-crf-form-group">
+                            <div class="edit-crf-section-header" style="border-bottom: none; padding-bottom: 0;">
+                                <i class="fas fa-paperclip"></i>
+                                <h3>Attachments</h3>
+                            </div>
+                            <span class="edit-crf-hint">(Optional, max 10MB each, PDF/DOC/XLS/JPG/PNG)</span>
+
+                            <div class="edit-crf-file-upload" id="fileUploadArea">
+                                <input type="file" name="attachments" multiple class="edit-crf-input"
+                                       accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+                                       style="display: none;" id="fileInput" />
+                                <label for="fileInput" class="edit-crf-file-label">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                    <span>Click to upload or drag & drop files here</span>
+                                </label>
+                            </div>
+                            <div class="edit-crf-file-info">
+                                <i class="fas fa-info-circle"></i>
+                                Maximum file size: 10MB • Allowed: PDF, DOC, XLS, JPG, PNG
+                            </div>
+                            <div class="invalid-feedback">Please select valid files (PDF, DOC, XLS, JPG, PNG, max 10MB).</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons - EXACT SAME STRUCTURE as original -->
+                <div class="edit-crf-actions">
+                    <!-- EXACT SAME SUBMIT BUTTON -->
+                    <button type="submit" name="isDraft" value="false" class="edit-crf-btn edit-crf-btn-submit" id="submitBtn">
+                        <i class="fas fa-check-circle"></i> Submit
+                    </button>
+
+                    <!-- EXACT SAME DRAFT BUTTON -->
+                    <button type="submit" name="isDraft" value="true" class="edit-crf-btn edit-crf-btn-draft">
+                        <i class="fas fa-save"></i> Save as Draft
+                    </button>
+
+                    <!-- EXACT SAME CANCEL BUTTON -->
+                    <a asp-action="MyDrafts" class="edit-crf-btn edit-crf-btn-cancel">
+                        <i class="fas fa-times-circle"></i> Cancel
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Character counters initialization
+            const titleInput = document.querySelector('input[name="Name"]');
+            const descTextarea = document.querySelector('textarea[name="Description"]');
+            const remarksTextarea = document.querySelector('textarea[name="Remarks"]');
+
+            if (titleInput) updateCharCounter(titleInput, 'titleCounter');
+            if (descTextarea) updateCharCounter(descTextarea, 'descCounter');
+            if (remarksTextarea) updateCharCounter(remarksTextarea, 'remarksCounter');
+
+            // File upload handling (enhanced UI only)
+            const fileInput = document.getElementById('fileInput');
+            const fileUploadArea = document.getElementById('fileUploadArea');
+
+            if (fileInput && fileUploadArea) {
+                const fileLabel = fileUploadArea.querySelector('span');
+
+                // Click to upload
+                fileUploadArea.addEventListener('click', function (e) {
+                    if (e.target.tagName !== 'INPUT') {
+                        fileInput.click();
+                    }
+                });
+
+                // File input change
+                fileInput.addEventListener('change', function () {
+                    if (fileInput.files.length > 0) {
+                        if (fileInput.files.length === 1) {
+                            fileLabel.textContent = fileInput.files[0].name;
+                        } else {
+                            fileLabel.textContent = `${fileInput.files.length} files selected`;
+                        }
+                    }
+                });
+
+                // Drag and drop (visual feedback only)
+                fileUploadArea.addEventListener('dragover', function (e) {
+                    e.preventDefault();
+                    fileUploadArea.classList.add('dragover');
+                });
+
+                fileUploadArea.addEventListener('dragleave', function (e) {
+                    e.preventDefault();
+                    fileUploadArea.classList.remove('dragover');
+                });
+
+                fileUploadArea.addEventListener('drop', function (e) {
+                    e.preventDefault();
+                    fileUploadArea.classList.remove('dragover');
+                });
+            }
+
+            // Form validation (original functionality)
+            (() => {
+                'use strict';
+                window.addEventListener('load', () => {
+                    var forms = document.getElementsByClassName('needs-validation');
+                    Array.prototype.filter.call(forms, function (form) {
+                        form.addEventListener('submit', function (event) {
+                            if (form.checkValidity() === false) {
+                                event.preventDefault();
+                                event.stopPropagation();
+                            }
+                            form.classList.add('was-validated');
+                        }, false);
+                    });
+                });
+            })();
+        });
+
+        // Character counter function
+        function updateCharCounter(element, counterId) {
+            const counter = document.getElementById(counterId);
+            if (!counter) return;
+
+            const maxLength = element.maxLength || 1000;
+            const currentLength = element.value.length;
+
+            counter.textContent = `${currentLength}/${maxLength}`;
+
+            // Update color based on usage
+            counter.className = 'edit-crf-char-counter';
+            if (currentLength > maxLength * 0.9) {
+                counter.classList.add('danger');
+            } else if (currentLength > maxLength * 0.75) {
+                counter.classList.add('warning');
+            }
+        }
+    </script>
+}

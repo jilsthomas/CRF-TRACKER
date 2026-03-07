@@ -1,0 +1,706 @@
+﻿@model List<BugReport>
+@{
+    var crfId = ViewBag.CRFId;
+    var crfStatus = ViewBag.CRFStatus;
+    var reporters = ViewBag.Reporters as Dictionary<string, string>;
+    var fixers = ViewBag.Fixers as Dictionary<string, string>;
+}
+
+<style>
+    /* Bug Reports Container - Professional */
+    .bug-reports-container {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 4px;
+    }
+
+    /* No Bugs Message - Professional */
+    .no-bugs-message {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+        text-align: center;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-primary);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-sm);
+    }
+
+        .no-bugs-message i {
+            font-size: 48px;
+            color: var(--success-primary);
+            margin-bottom: 16px;
+        }
+
+        .no-bugs-message h4 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .no-bugs-message p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            max-width: 300px;
+        }
+
+    /* Bug Report Card - Professional */
+    .bug-report-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-primary);
+        border-radius: var(--radius-lg);
+        padding: 20px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: var(--shadow-sm);
+        position: relative;
+        overflow: hidden;
+    }
+
+        .bug-report-card:hover {
+            border-color: var(--border-accent);
+            box-shadow: var(--shadow-md);
+        }
+
+        .bug-report-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent-gradient);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .bug-report-card:hover::before {
+            opacity: 1;
+        }
+
+    /* Bug Report Header - Professional */
+    .bug-report-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+    }
+
+        .bug-report-header > div:first-child {
+            flex: 1;
+            min-width: 0; /* Allows text truncation */
+        }
+
+    .bug-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-primary);
+        line-height: 1.4;
+        margin-bottom: 12px;
+        word-break: break-word;
+    }
+
+    /* Bug Meta Information - Professional */
+    .bug-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+    }
+
+        .bug-meta span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            color: var(--text-tertiary);
+            background: var(--bg-tertiary);
+            padding: 4px 10px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-primary);
+            line-height: 1.3;
+        }
+
+            .bug-meta span i {
+                font-size: 11px;
+                color: var(--text-muted);
+            }
+
+    /* Severity Badges - Professional */
+    .severity-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        border: 1px solid;
+    }
+
+    .severity-high {
+        background: var(--danger-light);
+        color: var(--danger-primary);
+        border-color: rgba(239, 68, 68, 0.2);
+    }
+
+    .severity-medium {
+        background: var(--warning-light);
+        color: var(--warning-primary);
+        border-color: rgba(245, 158, 11, 0.2);
+    }
+
+    .severity-low {
+        background: var(--success-light);
+        color: var(--success-primary);
+        border-color: rgba(16, 185, 129, 0.2);
+    }
+
+    /* Bug Status Badges - Professional */
+    .bug-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        border: 1px solid;
+    }
+
+    .bug-status-open {
+        background: var(--danger-light);
+        color: var(--danger-primary);
+        border-color: rgba(239, 68, 68, 0.2);
+    }
+
+    .bug-status-fixed {
+        background: var(--success-light);
+        color: var(--success-primary);
+        border-color: rgba(16, 185, 129, 0.2);
+    }
+
+    .bug-status-closed {
+        background: var(--info-light);
+        color: var(--info-primary);
+        border-color: rgba(14, 165, 233, 0.2);
+    }
+
+    /* UAT Bug Badge - Professional */
+    .badge-uat {
+        background: linear-gradient(135deg, #F59E0B, #D97706);
+        color: #78350F;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 10px;
+    }
+
+        .badge-uat i {
+            font-size: 10px;
+            margin-right: 3px;
+        }
+
+    /* Mark Fixed Button - Professional */
+    .btn-mark-fixed {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        background: linear-gradient(135deg, var(--success-primary), #059669);
+        color: white;
+        border: none;
+        border-radius: var(--radius-sm);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: var(--shadow-xs);
+        white-space: nowrap;
+    }
+
+        .btn-mark-fixed:hover:not(:disabled) {
+            background: linear-gradient(135deg, #059669, #047857);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-mark-fixed:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+    /* Fixed Status Display - Professional */
+    .fixed-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        background: var(--success-light);
+        color: var(--success-primary);
+        border: 1px solid rgba(16, 185, 129, 0.2);
+        border-radius: var(--radius-sm);
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+        .fixed-status i {
+            font-size: 11px;
+        }
+
+    /* Bug Description - Professional */
+    .bug-description {
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-primary);
+        border-radius: var(--radius-md);
+        padding: 16px;
+        margin: 16px 0;
+        font-size: 13px;
+        color: var(--text-primary);
+        line-height: 1.6;
+        white-space: pre-line;
+        word-break: break-word;
+    }
+
+    /* Attachments Section - Professional */
+    .attachments-section {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-primary);
+    }
+
+        .attachments-section h6 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .attachments-section h6 i {
+                font-size: 12px;
+                color: var(--text-tertiary);
+            }
+
+    /* Attachment Item - Professional */
+    .attachment-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 12px;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-primary);
+        border-radius: var(--radius-md);
+        margin-bottom: 8px;
+        transition: all 0.2s ease;
+    }
+
+        .attachment-item:hover {
+            background: var(--bg-hover);
+            border-color: var(--border-accent);
+        }
+
+        .attachment-item > div:first-child {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 0; /* Allows text truncation */
+        }
+
+        .attachment-item i.fa-file {
+            font-size: 14px;
+            color: var(--text-tertiary);
+            flex-shrink: 0;
+        }
+
+        .attachment-item small {
+            font-size: 11px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+    /* Download Button - Professional */
+    .btn-download {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 12px;
+        background: var(--accent-gradient);
+        color: white;
+        border: none;
+        border-radius: var(--radius-sm);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: var(--shadow-xs);
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+        .btn-download:hover {
+            background: linear-gradient(135deg, var(--accent-hover), #1E40AF);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-sm);
+        }
+
+    /* Preview Button - Professional */
+    .btn-preview {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 12px;
+        background: var(--info-gradient);
+        color: white;
+        border: none;
+        border-radius: var(--radius-sm);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: var(--shadow-xs);
+        text-decoration: none;
+        white-space: nowrap;
+        margin-left: 8px;
+    }
+
+        .btn-preview:hover {
+            background: linear-gradient(135deg, #0284C7, #0369A1);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-sm);
+        }
+
+    /* Attachment Info */
+    .attachment-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+        overflow: hidden;
+    }
+
+        .attachment-info .file-name {
+            font-size: 13px;
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+    /* Mobile Responsive */
+    @@media (max-width: 768px) {
+        .bug-report-header {
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .bug-meta {
+            gap: 8px;
+        }
+
+        .attachment-item {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+        }
+
+            .attachment-item > div:first-child {
+                margin-bottom: 8px;
+            }
+
+            .attachment-item .btn-download,
+            .attachment-item .btn-preview {
+                width: 100%;
+                justify-content: center;
+            }
+
+        .no-bugs-message {
+            padding: 30px 16px;
+        }
+
+            .no-bugs-message i {
+                font-size: 36px;
+            }
+    }
+
+    /* Scrollbar Styling for Container */
+    .bug-reports-container::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .bug-reports-container::-webkit-scrollbar-track {
+        background: var(--bg-tertiary);
+        border-radius: 3px;
+    }
+
+    .bug-reports-container::-webkit-scrollbar-thumb {
+        background: var(--border-accent);
+        border-radius: 3px;
+    }
+
+        .bug-reports-container::-webkit-scrollbar-thumb:hover {
+            background: var(--text-tertiary);
+        }
+
+    /* Animation */
+    @@keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .bug-report-card {
+        animation: fadeIn 0.3s ease-out;
+    }
+</style>
+
+<div class="bug-reports-container">
+    @if (Model == null || !Model.Any())
+    {
+        <div class="no-bugs-message">
+            <i class="fas fa-check-circle"></i>
+            <h4>No Bug Reports</h4>
+            <p class="text-muted">No bugs have been reported for this CRF.</p>
+        </div>
+    }
+    else
+    {
+        @foreach (var bug in Model)
+        {
+            <div class="bug-report-card">
+                <div class="bug-report-header">
+                    <div>
+                        <div class="bug-title">@bug.BugTitle</div>
+                        <div class="bug-meta">
+                            <span title="Reported by">
+                                <i class="fas fa-user"></i> @(reporters?.GetValueOrDefault(bug.ReportedByEmpCode) ?? bug.ReportedByEmpCode)
+                            </span>
+                            <span title="Reported on">
+                                <i class="fas fa-calendar"></i> @bug.ReportedAt.ToString("dd-MMM-yyyy HH:mm")
+                            </span>
+                            <span class="severity-badge severity-@bug.Severity?.ToLower()">
+                                <i class="fas fa-exclamation-circle"></i> @bug.Severity
+                            </span>
+                            <span class="bug-status-badge bug-status-@bug.Status?.ToLower()">
+                                <i class="fas fa-circle"></i> @bug.Status
+                            </span>
+                            @if (bug.FoundDuringUAT)
+                            {
+                                <span class="badge-uat">
+                                    <i class="fas fa-vial"></i> UAT Bug
+                                </span>
+                            }
+                        </div>
+                    </div>
+                    <div>
+                        @if (bug.Status == "Open" && crfStatus == "Bugs Found")
+                        {
+                            <button class="btn-mark-fixed"
+                                    onclick="markBugFixed(@bug.Id, this)"
+                            @(crfStatus != "Bugs Found" ? "disabled" : "")>
+                                <i class="fas fa-check"></i> Mark Fixed
+                            </button>
+                        }
+                        else if (!string.IsNullOrEmpty(bug.FixedByEmpCode))
+                        {
+                            <span class="fixed-status">
+                                <i class="fas fa-check-circle"></i>
+                                Fixed by @(fixers?.GetValueOrDefault(bug.FixedByEmpCode) ?? bug.FixedByEmpCode)
+                                on @bug.FixedAt?.ToString("dd-MMM-yyyy")
+                            </span>
+                        }
+                    </div>
+                </div>
+
+                <div class="bug-description">
+                    @bug.BugDescription
+                </div>
+
+                @if (bug.Attachments?.Any() == true)
+                {
+                    <div class="attachments-section">
+                        <h6><i class="fas fa-paperclip"></i> Attachments (@bug.Attachments.Count)</h6>
+                        @foreach (var attachment in bug.Attachments)
+                        {
+                            <div class="attachment-item">
+                                <div class="attachment-info">
+                                    <i class="fas fa-file"></i>
+                                    <span class="file-name" title="@attachment.FileName">@attachment.FileName</span>
+                                    <small class="text-muted">(@FormatFileSize(attachment.FileSize))</small>
+                                </div>
+                                <div>
+                                    <button class="btn-download"
+                                            onclick="downloadAttachment(@attachment.Id)"
+                                            data-attachment-id="@attachment.Id"
+                                            data-file-name="@attachment.FileName">
+                                        <i class="fas fa-download"></i> Download
+                                    </button>
+                                    <button class="btn-preview"
+                                            onclick="previewAttachment(@attachment.Id, '@attachment.FileName')"
+                                            data-attachment-id="@attachment.Id">
+                                        <i class="fas fa-eye"></i> Preview
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+
+@functions {
+    public string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB" };
+        int order = 0;
+        double len = bytes;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len /= 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+}
+
+<script>
+    // Function to mark bug as fixed
+    function markBugFixed(bugId, button) {
+        if (confirm('Are you sure you want to mark this bug as fixed?')) {
+            // Show loading state
+            const originalHtml = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Marking...';
+            button.disabled = true;
+
+            // Send AJAX request
+            fetch('/CRF/MarkBugFixed', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                },
+                body: JSON.stringify({ bugId: bugId })
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        // Show success message
+                        showToast('Success', 'Bug marked as fixed successfully', 'success');
+
+                        // Reload bug reports
+                        if (typeof loadBugReportsForView === 'function') {
+                            const crfId = @crfId;
+                            loadBugReportsForView(crfId);
+                        }
+                    } else {
+                        throw new Error(data.message || 'Failed to mark bug as fixed');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showToast('Error', 'Failed to mark bug as fixed: ' + error.message, 'danger');
+
+                    // Restore button state
+                    button.innerHTML = originalHtml;
+                    button.disabled = false;
+                });
+        }
+    }
+
+    // Function to download attachment
+    function downloadAttachment(attachmentId) {
+        // Show loading
+        showToast('Info', 'Downloading file...', 'info');
+
+        // Create download link
+        const downloadUrl = `/CRF/DownloadBugAttachment?attachmentId=${attachmentId}`;
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = '';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // Function to preview attachment
+    function previewAttachment(attachmentId, fileName) {
+        // Show loading
+        showToast('Info', 'Loading preview...', 'info');
+
+        // Get attachment info first
+        fetch(`/CRF/GetAttachmentInfo?attachmentId=${attachmentId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const fileUrl = `/CRF/DownloadBugAttachment?attachmentId=${attachmentId}`;
+
+                    // Use the existing preview modal from layout
+                    if (typeof window.openPreviewModal === 'function') {
+                        window.openPreviewModal(fileUrl, fileName, data.fileType);
+                    } else {
+                        // Fallback: open in new tab
+                        window.open(fileUrl, '_blank');
+                    }
+                } else {
+                    throw new Error('Failed to get attachment info');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Error', 'Failed to preview file', 'danger');
+            });
+    }
+
+    // Function to show toast notification
+    function showToast(title, message, type) {
+        // Check if layout has toast function
+        if (typeof window.showToast === 'function') {
+            window.showToast(title, message, type);
+        } else {
+            // Fallback: simple alert
+            alert(`${title}: ${message}`);
+        }
+    }
+
+    // Initialize after DOM loads
+    document.addEventListener('DOMContentLoaded', function () {
+        // Add tooltips for better UX
+        document.querySelectorAll('[title]').forEach(element => {
+            element.setAttribute('data-bs-toggle', 'tooltip');
+        });
+
+        // Initialize Bootstrap tooltips if available
+        if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+        }
+    });
+</script>
